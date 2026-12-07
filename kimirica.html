@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kimirica Orders · Personal Management System</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☘️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+:root{
+  --bg:#F2F5F3; --card:#FFFFFF; --ink:#10201B; --ink2:#3A4D46; --muted:#7A8B85;
+  --line:#E2E9E5; --line2:#F1F5F3;
+  --indigo:#0E8A6B; --indigo2:#10A27E; --indigo-bg:#E2F3EC;
+  --green:#15803D; --green-bg:#E6F5EB;
+  --red:#D93A3A; --red-bg:#FDECEC;
+  --amber:#B8720B; --amber-bg:#FCF2DF;
+  --lav:#E4F2EC; --mint:#E6F5EB; --sky:#E7F0F6; --peach:#FCEFE0;
+  --side1:#0F2B23; --side2:#0A1E18; --sidetxt:#C6DAD2; --sidemut:#7C9C92;
+  --sh:0 1px 2px rgba(16,32,27,.04),0 10px 30px rgba(16,32,27,.06);
+  --sh2:0 18px 50px rgba(16,32,27,.18);
+  --sans:"Plus Jakarta Sans","Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:13.5px;color:inherit}
+.tnum{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.hide{display:none!important}
+
+/* shell */
+.shell{display:flex;min-height:100vh}
+.side{width:236px;flex:none;background:linear-gradient(180deg,var(--side1),var(--side2));color:var(--sidetxt);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.side .brand{display:flex;align-items:center;gap:10px;padding:4px 10px 18px}
+.side .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,rgba(16,162,126,.35),rgba(16,162,126,.12));box-shadow:0 0 0 1px rgba(155,232,201,.25),0 6px 18px rgba(16,162,126,.35);display:grid;place-items:center;font-size:21px;flex:none}
+.side .bt{font-weight:800;font-size:14.5px;line-height:1.2;background:linear-gradient(90deg,#FFFFFF,#9BE8C9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.side .bs{font-size:11px;color:var(--sidemut);font-weight:600;line-height:1.3;margin-top:2px}
+.side .navlabel{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--sidemut);font-weight:800;padding:14px 12px 6px;opacity:.8}
+.navbtn{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 12px;border-radius:11px;color:var(--sidetxt);font-weight:700;font-size:14px;text-decoration:none}
+.navbtn svg{width:18px;height:18px;flex:none;opacity:.85}
+.navbtn:hover{background:rgba(255,255,255,.06);color:#fff}
+.navbtn.on{background:linear-gradient(135deg,var(--indigo),var(--indigo2));color:#fff;box-shadow:0 6px 18px rgba(14,138,107,.35)}
+.navbtn.sub{font-size:13px;padding:8px 12px 8px 41px;font-weight:600}
+.navbtn.sub.on{background:rgba(255,255,255,.1);color:#fff}
+.side .sfoot{margin-top:auto;font-size:11px;color:var(--sidemut);font-weight:600;padding:12px 12px 0;line-height:1.5}
+.main{flex:1;min-width:0}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 22px 60px}
+
+/* header */
+.topbar{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.greet .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--indigo);font-weight:800}
+.greet .eyesub{color:var(--muted);font-weight:700;letter-spacing:.1em}
+.greet h1{font-size:27px;font-weight:800;letter-spacing:-.02em;margin:6px 0 3px}
+.greet p{margin:0;color:var(--muted);font-size:14px}
+.spacer{flex:1}
+.authbox{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:7px 10px 7px 12px;box-shadow:var(--sh)}
+.authbox .nm{font-weight:800;font-size:13px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.authbox .rl{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--green)}
+.authbox .rl.prop{color:var(--indigo)}
+.authbox .lnk{font-size:12px;font-weight:700;color:var(--muted)}
+.gbtn{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card)}
+.gbtn svg{width:16px;height:16px}
+
+/* filters */
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;box-shadow:var(--sh);margin-bottom:18px}
+.fld{display:flex;align-items:center;gap:7px}
+.fld label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.fld select,.fld input{border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:#fff;font-weight:700;font-size:13px}
+.fld select:focus,.fld input:focus{outline:none;border-color:var(--indigo)}
+.qbtn{font-size:12px;font-weight:700;color:var(--indigo);background:var(--indigo-bg);border-radius:8px;padding:6px 10px}
+.qbtn:hover{filter:brightness(.96)}
+.vsep{width:1px;height:26px;background:var(--line)}
+
+.btn{border-radius:11px;padding:9px 14px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:7px}
+.btn svg{width:15px;height:15px}
+.btn.primary{background:var(--indigo);color:#fff}
+.btn.primary:hover{background:var(--indigo2)}
+.btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink2);box-shadow:var(--sh)}
+.btn.ghost:hover{background:var(--line2)}
+.btn.green{background:var(--green);color:#fff}
+.btn.red{background:var(--red);color:#fff}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:9px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.banner{border-radius:12px;padding:11px 15px;margin:0 0 16px;font-size:13px;font-weight:600;display:flex;gap:10px;align-items:center}
+.banner.info{background:var(--indigo-bg);color:var(--ink2)}
+.banner.warn{background:var(--amber-bg);color:#7d540e}
+.banner.err{background:var(--red-bg);color:#a13030}
+.banner b{font-weight:800}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;box-shadow:var(--sh)}
+.stat .lbl{font-size:12px;color:var(--muted);font-weight:700}
+.stat .num{font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:3px}
+.stat .sub{font-size:12px;font-weight:700;margin-top:3px;color:var(--muted)}
+.stat .sub b{color:var(--indigo)}
+.stat.flag{cursor:pointer}
+.stat.flag .num{color:var(--red)}
+.stat.flag.zero .num{color:var(--green)}
+.stat input.salein{width:100%;font-size:22px;font-weight:800;border:1px dashed var(--line);border-radius:9px;padding:2px 6px;margin-top:3px}
+
+/* sections */
+.sec-head{display:flex;align-items:center;gap:10px;margin:26px 0 11px;flex-wrap:wrap}
+.sec-head h2{font-size:17px;font-weight:800;margin:0}
+.pill{font-size:11px;font-weight:800;color:#fff;background:var(--ink);border-radius:20px;padding:3px 9px}
+.hint{font-size:12px;color:var(--muted);font-weight:600}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:auto}
+table{width:100%;border-collapse:collapse}
+thead th{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:800;text-align:left;padding:12px 12px 9px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fff;position:sticky;top:0;z-index:1}
+thead th.r,td.r{text-align:right}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:top;font-weight:600}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover{background:var(--line2)}
+tfoot td{padding:11px 12px;background:linear-gradient(90deg,var(--indigo),var(--indigo2));color:#fff;font-weight:800}
+.cat{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.cat .n{width:21px;height:21px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--lav);color:var(--indigo);flex:none}
+.det{font-size:12px;color:var(--ink2);font-weight:600;line-height:1.4;max-width:300px;word-break:break-word}
+.det.small{max-width:220px}
+.st-pill{font-size:11px;font-weight:800;padding:3px 9px;border-radius:14px;white-space:nowrap;display:inline-block}
+.st-pill.ok{background:var(--green-bg);color:var(--green)}
+.st-pill.no{background:var(--red-bg);color:var(--red)}
+.st-pill.gr{background:var(--green-bg);color:var(--green);border:1px dashed var(--green)}
+.st-pill.na{background:var(--line);color:var(--muted)}
+.st-pill.pend{background:var(--amber-bg);color:var(--amber)}
+.st-pill.sub{background:var(--indigo-bg);color:var(--indigo)}
+tr.redrow td{background:#FFF7F7}
+tr.greenrow td{background:#F6FBF8}
+tr.hl td{background:#FFF8E6}
+
+/* matrix */
+.matrix td,.matrix th{text-align:right;white-space:nowrap;font-size:12.5px}
+.matrix td:first-child,.matrix th:first-child{text-align:left}
+.matrix td.over{background:var(--red-bg);color:var(--red);font-weight:800}
+.matrix td.ovg{background:var(--green-bg);color:var(--green);font-weight:800}
+
+/* entries */
+.ent td{font-size:12.5px;padding:7px 8px}
+.ent th{padding:10px 8px 8px}
+.ent select,.ent input.t{border:1px solid var(--line);border-radius:7px;padding:5px 6px;background:#fff;font-size:12.5px;font-weight:600;max-width:190px}
+.ent input.t{width:120px}
+.ent input.t.room{width:64px}
+.ent select:focus,.ent input.t:focus{outline:none;border-color:var(--indigo)}
+.ent select.miss{border-color:var(--amber);background:#FFFBF0}
+.ent select:disabled,.ent input.t:disabled{background:transparent;border-color:transparent;color:var(--ink);opacity:1;-webkit-appearance:none;appearance:none}
+.ent td:nth-child(-n+2){white-space:nowrap}
+.ent .acc{font-size:11.5px;color:var(--muted);font-weight:700}
+.tabs{display:inline-flex;background:var(--line);border-radius:11px;padding:3px}
+.tabs button{padding:7px 14px;border-radius:9px;font-weight:700;font-size:13px;color:var(--ink2)}
+.tabs button.on{background:#fff;color:var(--indigo);box-shadow:var(--sh)}
+.iconbtn{width:28px;height:28px;border-radius:8px;display:inline-grid;place-items:center;color:var(--muted)}
+.iconbtn:hover{background:var(--line);color:var(--ink)}
+.iconbtn.has{color:var(--amber);background:var(--amber-bg)}
+.iconbtn svg{width:15px;height:15px}
+
+/* cards for import/settings */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px;margin-bottom:16px}
+.card h3{margin:0 0 6px;font-size:15.5px;font-weight:800}
+.card p{margin:0 0 12px;color:var(--muted);font-size:13px}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center;color:var(--muted);font-weight:700;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--indigo);color:var(--indigo);background:var(--indigo-bg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+textarea.box{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;background:var(--line2);resize:vertical}
+textarea.box:focus{outline:none;border-color:var(--indigo);background:#fff}
+.card > table.set thead th{position:static}
+.set td input{border:1px solid var(--line);border-radius:7px;padding:5px 7px;font-size:13px;width:100%}
+.set td input[type=checkbox]{width:auto}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(37,36,58,.42);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.scrim.on{display:flex}
+.modal{background:var(--card);border-radius:20px;box-shadow:var(--sh2);width:100%;max-width:720px;padding:22px;max-height:90vh;overflow:auto;position:relative}
+.modal.wide{max-width:1120px}
+.modal h3{margin:0 0 4px;font-size:19px;font-weight:800}
+.modal .lead{margin:0 0 14px;color:var(--muted);font-size:13px}
+.modal .row{display:flex;gap:9px;justify-content:flex-end;margin-top:16px}
+.modal .x{position:absolute;top:14px;right:18px;font-size:24px;color:var(--muted)}
+.modal textarea.mail{width:100%;min-height:380px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;line-height:1.55;font-family:var(--sans)}
+
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-weight:700;font-size:13px;box-shadow:var(--sh2);opacity:0;pointer-events:none;transition:.2s;z-index:60}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--red)}
+.empty{padding:28px;text-align:center;color:var(--muted);font-weight:600}
+.signin{max-width:440px;margin:80px auto;text-align:center}
+.signin h2{font-size:22px;margin:0 0 8px}
+
+/* loading screen with shamrock */
+#splash{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,#16392F 0%,var(--side2) 70%);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .45s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .clover{font-size:84px;line-height:1;animation:pop .8s ease-out both, spin 2.4s ease-in-out .8s infinite;filter:drop-shadow(0 10px 30px rgba(16,162,126,.45))}
+#splash .nm{color:#fff;font-weight:800;font-size:18px;letter-spacing:-.01em}
+#splash .bar{width:170px;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+#splash .bar i{display:block;width:40%;height:100%;border-radius:4px;background:linear-gradient(90deg,#10A27E,#7BE0B8);animation:slide 1.1s ease-in-out infinite}
+#splash .cap{color:var(--sidemut);font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@keyframes spin{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg) scale(1.06)}}
+@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@media (prefers-reduced-motion:reduce){#splash .clover,#splash .bar i{animation:none}}
+
+/* attachments + queries */
+.files{display:flex;flex-wrap:wrap;gap:5px;align-items:center;max-width:230px}
+.fchip{display:inline-flex;align-items:center;gap:4px;background:var(--line2);border:1px solid var(--line);border-radius:8px;padding:3px 7px;font-size:11.5px;font-weight:700;color:var(--ink2);max-width:160px}
+.fchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fchip:hover{border-color:var(--indigo);color:var(--indigo)}
+.fchip .fx{color:var(--muted);font-weight:800;margin-left:2px}
+.fchip .fx:hover{color:var(--red)}
+.upbtn{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;border:1px dashed var(--line);color:var(--muted);cursor:pointer;font-size:14px}
+.upbtn:hover{border-color:var(--indigo);color:var(--indigo);background:var(--indigo-bg)}
+.q-pill{font-size:11px;font-weight:800;padding:3px 9px;border-radius:14px;white-space:nowrap;display:inline-block}
+.q-open{background:var(--red-bg);color:var(--red)}
+.q-replied{background:var(--sky);color:#1D5F8A}
+.q-resubmit{background:var(--amber-bg);color:var(--amber)}
+.q-cleared{background:var(--green-bg);color:var(--green)}
+.qcounts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.qcount{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);cursor:pointer;text-align:left}
+.qcount.on{border-color:var(--indigo);box-shadow:0 0 0 3px var(--indigo-bg)}
+.qcount .k{font-size:12px;color:var(--muted);font-weight:700}.qcount .v{font-size:24px;font-weight:800}
+.thread{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.msg{border-radius:14px;padding:10px 13px;background:var(--line2);max-width:88%}
+.msg.mine{align-self:flex-end;background:var(--indigo-bg)}
+.msg .who{font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:3px}
+.msg.k-resubmit{background:var(--amber-bg)}.msg.k-accept{background:var(--green-bg)}
+.ulist{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px}
+.ulist label{display:flex;gap:9px;align-items:center;padding:6px 8px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer}
+.ulist label:hover{background:var(--line2)}
+.ulist .em{color:var(--muted);font-size:12px;font-weight:600}
+.navbtn .badge{margin-left:auto;background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:10px;padding:1px 7px}
+#veil{position:fixed;top:0;right:0;bottom:0;left:236px;z-index:45;display:grid;place-items:center;background:rgba(242,245,243,.72);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .22s}
+#veil.on{opacity:1}
+#veil .c{font-size:64px;filter:drop-shadow(0 8px 22px rgba(16,162,126,.35));animation:pop .5s ease-out both, spin 1.2s ease-in-out infinite}
+@media (max-width:900px){#veil{left:0}}
+@media (prefers-reduced-motion:reduce){#veil .c{animation:none}}
+#viewer{z-index:70}
+#viewer .modal{max-width:1000px}
+#viewer img{max-width:100%;max-height:72vh;display:block;margin:0 auto;border-radius:10px}
+#viewer iframe{width:100%;height:72vh;border:0;border-radius:10px;background:var(--line2)}
+
+@media (max-width:900px){
+  .shell{flex-direction:column}
+  .side{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap;padding:10px}
+  .side .brand,.side .navlabel,.side .sfoot{display:none}
+  .navbtn{width:auto}.navbtn.sub{padding:8px 12px}
+  .stats{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+}
+@media print{
+  body{background:#fff}
+  .side,.filters,.actions,.authbox,.noprint,.banner{display:none!important}
+  .panel,.stat{box-shadow:none}
+  .wrap{padding:0}
+  thead th{position:static}
+}
+
+.side .logo svg{width:30px;height:30px}
+.lnk{font-weight:700;color:var(--indigo);font-size:12.5px}
+.lnk:hover{text-decoration:underline}
+.stats.s4{grid-template-columns:repeat(4,1fr)}
+.stat.click{cursor:pointer}
+.stat.click:hover{border-color:var(--indigo)}
+.stat.alert .num{color:var(--red)}
+.stat.good .num{color:var(--green)}
+
+/* pipeline strip */
+.pipe{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:6px 0 4px}
+.pipe button{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;text-align:left;box-shadow:var(--sh);position:relative}
+.pipe button:hover{border-color:var(--indigo)}
+.pipe button.on{border-color:var(--indigo);box-shadow:0 0 0 3px var(--indigo-bg)}
+.pipe .k{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.pipe .v{font-size:22px;font-weight:800;margin-top:2px}
+.pipe .o{font-size:11px;font-weight:700;color:var(--muted)}
+.pipe button:not(:last-child)::after{content:"›";position:absolute;right:-9px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:800;z-index:2}
+
+/* stage tracker */
+.trk{display:flex;align-items:center;gap:0;min-width:170px}
+.trk i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:800;background:var(--line);color:var(--muted);flex:none;border:2px solid var(--line)}
+.trk i.d{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.trk i.h{background:linear-gradient(90deg,var(--indigo) 50%,#fff 50%);border-color:var(--indigo);color:var(--ink)}
+.trk b{height:2px;width:10px;background:var(--line);flex:none}
+.trk b.d{background:var(--indigo)}
+.trk-lg i{width:30px;height:30px;font-size:12px}
+.trk-lg b{width:auto;flex:1;min-width:20px}
+.trk-lab{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:var(--muted);margin-top:5px;gap:4px}
+.trk-lab span{flex:1;text-align:center}
+.trk-lab span:first-child{text-align:left}.trk-lab span:last-child{text-align:right}
+
+.s-po{background:var(--amber-bg);color:var(--amber)}
+.s-send{background:#FFF1E0;color:#B5560B}
+.s-vendor{background:var(--sky);color:#1D5F8A}
+.s-rcv{background:#EEE8FB;color:#5B3FB0}
+.s-pay{background:var(--peach);color:#A0520E}
+.s-part{background:var(--sky);color:#1D5F8A}
+.s-done{background:var(--green-bg);color:var(--green)}
+.s-cancel{background:var(--line);color:var(--muted)}
+.chip{font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;display:inline-block;white-space:nowrap;margin:2px 4px 0 0}
+.chip.red{background:var(--red-bg);color:var(--red)}
+.chip.amb{background:var(--amber-bg);color:var(--amber)}
+.chip.grn{background:var(--green-bg);color:var(--green)}
+.chip.gry{background:var(--line);color:var(--ink2)}
+
+/* forms */
+.fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 14px;margin-bottom:12px}
+.fgrid.c3{grid-template-columns:repeat(3,1fr)}
+.fgrid.c2{grid-template-columns:repeat(2,1fr)}
+.f label{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:4px}
+.f input,.f select,.f textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff;font-weight:600;font-size:13px}
+.f textarea{min-height:64px;resize:vertical;line-height:1.45}
+.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--indigo)}
+.f input.req:invalid,.f input.miss{border-color:var(--amber);background:#FFFBF0}
+.span2{grid-column:span 2}.span4{grid-column:1/-1}
+.it td{padding:6px 6px;font-size:12.5px;vertical-align:middle}
+.it th{padding:10px 6px 8px}
+.it input,.it select{border:1px solid var(--line);border-radius:7px;padding:5px 6px;background:#fff;font-size:12.5px;font-weight:600;width:100%}
+.it input:focus,.it select:focus{outline:none;border-color:var(--indigo)}
+.it input.n{text-align:right;width:84px}
+.it input.miss{border-color:var(--amber);background:#FFFBF0}
+.it tr.bad td{background:#FFF7F7}
+.it td.calc{text-align:right;white-space:nowrap;font-weight:700}
+.it .del{color:var(--muted);font-size:18px;line-height:1;padding:2px 6px;border-radius:6px}
+.it .del:hover{color:var(--red);background:var(--red-bg)}
+.tot-box{display:flex;justify-content:flex-end;gap:22px;padding:12px 14px;font-weight:700;flex-wrap:wrap}
+.tot-box b{font-size:17px}
+.mtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 14px;flex-wrap:wrap}
+.mtabs button{padding:9px 14px;font-weight:700;font-size:13px;color:var(--muted);border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.mtabs button.on{color:var(--indigo);border-color:var(--indigo)}
+.mtabs button .badge{background:var(--red);color:#fff;font-size:10.5px;border-radius:9px;padding:1px 6px;margin-left:5px}
+.mhead{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;padding-right:30px}
+.mhead .t{flex:1;min-width:240px}
+.poframe{width:100%;height:62vh;border:1px solid var(--line);border-radius:12px;background:#fff}
+.sub-card{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;background:#fff}
+.sub-card h4{margin:0 0 4px;font-size:14px;font-weight:800;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sub-card .meta{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:8px}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 16px;font-size:12.5px;margin:6px 0 10px}
+.kv div span{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.kv div b{font-weight:700}
+.prev-list{max-height:52vh;overflow:auto}
+.prow{display:grid;grid-template-columns:1.3fr 1.4fr 80px 90px 110px 90px;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line2);font-weight:600;font-size:13px}
+.prow.h{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.prow select{border:1px solid var(--line);border-radius:8px;padding:5px 6px;font-weight:700;font-size:12.5px;width:100%}
+.prow select.miss{border-color:var(--amber);background:#FFFBF0}
+.prow.off{opacity:.45}
+.note-card{display:flex;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line2);align-items:flex-start}
+.note-card.unread{background:#F7FCFA}
+.note-card .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;flex:none;background:var(--indigo-bg)}
+.note-card .ic.short{background:var(--red-bg)}
+.note-card .ic.pay{background:var(--green-bg)}
+.note-card .bd{flex:1;min-width:0}
+.note-card .tt{font-weight:800;font-size:13.5px}
+.note-card .tx{font-size:12.5px;color:var(--ink2);white-space:pre-line;margin-top:3px;font-weight:600}
+.note-card .tm{font-size:11.5px;color:var(--muted);font-weight:700;margin-top:4px}
+.note-card .ac{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--indigo);display:inline-block;margin-right:6px;vertical-align:middle}
+.bell{position:relative;width:42px;height:42px;border-radius:13px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);display:grid;place-items:center;color:var(--ink2)}
+.bell svg{width:19px;height:19px}
+.bell .n{position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;font-size:10.5px;font-weight:800;border-radius:10px;padding:1px 6px;border:2px solid var(--bg)}
+.set textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:5px 7px;font-size:12.5px;min-height:36px;resize:vertical}
+.helpbox{background:var(--line2);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--ink2);font-weight:600;line-height:1.55}
+.helpbox code{background:#fff;border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:12px}
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:4px 0 6px}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px;font-weight:700;color:var(--ink2)}
+.flow div b{display:block;color:var(--indigo);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
+
+/* intro */
+#intro{position:fixed;inset:0;z-index:120;background:radial-gradient(circle at 50% 45%,#16392F 0%,#0A1E18 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s;overflow:hidden}
+#intro.out{opacity:0;pointer-events:none}
+#intro svg.stage{width:min(460px,86vw);height:auto;overflow:visible}
+#intro .ttl{color:#fff;font-weight:800;font-size:24px;letter-spacing:-.01em;margin-top:6px;opacity:0;animation:fadeUp .6s ease-out 2.7s forwards}
+#intro .ttl span{background:linear-gradient(90deg,#fff,#9BE8C9);-webkit-background-clip:text;background-clip:text;color:transparent}
+#intro .cap2{color:#7C9C92;font-size:11.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;margin-top:8px;opacity:0;animation:fadeUp .6s ease-out 3s forwards}
+#intro .skip{position:absolute;right:22px;bottom:20px;color:rgba(255,255,255,.75);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.2)}
+#intro .skip:hover{color:#fff;background:rgba(0,0,0,.4)}
+.truck{animation:drive 1.3s cubic-bezier(.2,.8,.2,1) both}
+.wheel{transform-box:fill-box;transform-origin:center;animation:roll 1.3s linear both}
+.box{transform-box:fill-box;transform-origin:50% 100%;animation:drop .55s cubic-bezier(.3,1.4,.5,1) 1.15s both}
+.flapL{transform-box:fill-box;transform-origin:0% 100%;animation:flapL .45s ease-out 1.65s both}
+.flapR{transform-box:fill-box;transform-origin:100% 100%;animation:flapR .45s ease-out 1.65s both}
+.btl{transform-box:fill-box;animation:rise .6s cubic-bezier(.3,1.5,.5,1) both}
+.b1{animation-delay:1.95s}.b2{animation-delay:2.08s}.b3{animation-delay:2.21s}.b4{animation-delay:2.34s}
+.clv{transform-box:fill-box;transform-origin:center;animation:popc .7s cubic-bezier(.3,1.6,.5,1) 2.55s both}
+.tick{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .5s ease-out 3.1s forwards}
+.spark{transform-box:fill-box;transform-origin:center;opacity:0;animation:spark .9s ease-out 2.5s forwards}
+@keyframes drive{0%{transform:translateX(-420px)}80%{transform:translateX(8px)}100%{transform:translateX(0)}}
+@keyframes roll{to{transform:rotate(720deg)}}
+@keyframes drop{0%{opacity:0;transform:translateY(-60px)}100%{opacity:1;transform:none}}
+@keyframes flapL{to{transform:rotate(-125deg)}}
+@keyframes flapR{to{transform:rotate(125deg)}}
+@keyframes rise{0%{opacity:0;transform:translateY(40px)}100%{opacity:1;transform:none}}
+@keyframes popc{0%{opacity:0;transform:scale(.2) rotate(-40deg)}100%{opacity:1;transform:none}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes spark{0%{opacity:0;transform:scale(.3)}40%{opacity:1}100%{opacity:0;transform:scale(1.6)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#intro{display:none}}
+@media (max-width:900px){.pipe{grid-template-columns:repeat(2,1fr)}.fgrid{grid-template-columns:1fr 1fr}.kv{grid-template-columns:1fr 1fr}.flow{grid-template-columns:1fr 1fr}.prow{grid-template-columns:1fr 1fr}.stats.s4{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="intro" aria-hidden="true">
+  <svg class="stage" viewBox="0 0 460 260">
+    <ellipse cx="230" cy="236" rx="200" ry="10" fill="rgba(0,0,0,.35)"/>
+    <g class="truck">
+      <rect x="18" y="150" width="120" height="70" rx="8" fill="#0E8A6B"/>
+      <rect x="138" y="170" width="46" height="50" rx="7" fill="#10A27E"/>
+      <rect x="146" y="177" width="26" height="18" rx="3" fill="#BFF0DC"/>
+      <text x="78" y="192" text-anchor="middle" font-family="Plus Jakarta Sans,Arial" font-weight="800" font-size="15" fill="#fff">☘ PO</text>
+      <g class="wheel"><circle cx="50" cy="222" r="13" fill="#0B1A12"/><circle cx="50" cy="222" r="5" fill="#7BE0B8"/><rect x="48.5" y="211" width="3" height="7" fill="#7BE0B8"/></g>
+      <g class="wheel"><circle cx="158" cy="222" r="13" fill="#0B1A12"/><circle cx="158" cy="222" r="5" fill="#7BE0B8"/><rect x="156.5" y="211" width="3" height="7" fill="#7BE0B8"/></g>
+    </g>
+    <g class="box">
+      <rect x="250" y="150" width="150" height="80" rx="4" fill="#C98B4B"/>
+      <rect x="250" y="150" width="150" height="14" fill="#B57839"/>
+      <rect x="315" y="150" width="20" height="80" fill="#E9C38F" opacity=".75"/>
+      <text x="325" y="208" text-anchor="middle" font-family="Plus Jakarta Sans,Arial" font-weight="800" font-size="11" fill="#7A4A1B" letter-spacing="2">FRAGILE</text>
+    </g>
+    <g class="btl b1"><rect x="262" y="86" width="26" height="62" rx="9" fill="#E9F7F1"/><rect x="267" y="74" width="16" height="14" rx="3" fill="#10A27E"/><rect x="266" y="104" width="18" height="18" rx="3" fill="#10A27E" opacity=".25"/></g>
+    <g class="btl b2"><rect x="296" y="70" width="30" height="78" rx="10" fill="#FCEFE0"/><rect x="302" y="58" width="18" height="14" rx="3" fill="#C98B4B"/><rect x="301" y="94" width="20" height="22" rx="3" fill="#C98B4B" opacity=".3"/></g>
+    <g class="btl b3"><rect x="334" y="92" width="24" height="56" rx="8" fill="#E7F0F6"/><rect x="338" y="80" width="16" height="14" rx="3" fill="#1D5F8A"/><rect x="337" y="106" width="18" height="16" rx="3" fill="#1D5F8A" opacity=".25"/></g>
+    <g class="btl b4"><rect x="364" y="108" width="26" height="40" rx="12" fill="#FFFFFF"/><circle cx="377" cy="102" r="7" fill="#7BE0B8"/></g>
+    <g class="flapL"><rect x="250" y="146" width="75" height="8" rx="2" fill="#A86E33"/></g>
+    <g class="flapR"><rect x="325" y="146" width="75" height="8" rx="2" fill="#A86E33"/></g>
+    <g class="spark"><circle cx="325" cy="40" r="46" fill="none" stroke="#7BE0B8" stroke-width="2" stroke-dasharray="4 9"/></g>
+    <g class="clv"><g transform="translate(296 10) scale(.42)"><defs><radialGradient id="shG2" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#4FD37A"/><stop offset=".6" stop-color="#22A04F"/><stop offset="1" stop-color="#157A3A"/></radialGradient></defs><path d="M70 70 C 72 92, 80 112, 96 128" fill="none" stroke="#0B1A12" stroke-width="9" stroke-linecap="round"/><path d="M70 70 C 72 92, 80 112, 96 128" fill="none" stroke="#22A04F" stroke-width="4" stroke-linecap="round"/><g transform="rotate(0 70 66)"><path d="M70 66 C 54 56, 36 40, 46 24 C 54 12, 68 18, 70 30 C 72 18, 86 12, 94 24 C 104 40, 86 56, 70 66 Z" fill="url(#shG2)" stroke="#0B1A12" stroke-width="3.5" stroke-linejoin="round"/><path d="M70 62 L70 34" stroke="#B8F0CF" stroke-width="2.4" stroke-linecap="round" opacity=".9"/></g><g transform="rotate(118 70 66)"><path d="M70 66 C 54 56, 36 40, 46 24 C 54 12, 68 18, 70 30 C 72 18, 86 12, 94 24 C 104 40, 86 56, 70 66 Z" fill="url(#shG2)" stroke="#0B1A12" stroke-width="3.5" stroke-linejoin="round"/><path d="M70 62 L70 34" stroke="#B8F0CF" stroke-width="2.4" stroke-linecap="round" opacity=".9"/></g><g transform="rotate(-118 70 66)"><path d="M70 66 C 54 56, 36 40, 46 24 C 54 12, 68 18, 70 30 C 72 18, 86 12, 94 24 C 104 40, 86 56, 70 66 Z" fill="url(#shG2)" stroke="#0B1A12" stroke-width="3.5" stroke-linejoin="round"/><path d="M70 62 L70 34" stroke="#B8F0CF" stroke-width="2.4" stroke-linecap="round" opacity=".9"/></g><circle cx="70" cy="66" r="4" fill="#157A3A" stroke="#0B1A12" stroke-width="2"/></g></g>
+    <g><circle cx="420" cy="40" r="17" fill="#10A27E" opacity=".9" class="clv"/><path class="tick" d="M411 40 l6 6 l12 -12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </svg>
+  <div class="ttl"><span>Kimirica Orders</span></div>
+  <div class="cap2">Order · PO · Dispatch · Receive · Pay</div>
+  <button class="skip" id="skipIntro">Skip intro ›</button>
+</div>
+<div id="splash">
+  <div class="clover">☘️</div>
+  <div class="nm">Personal Management System</div>
+  <div class="bar"><i></i></div>
+  <div class="cap">Loading Kimirica Orders</div>
+</div>
+<div class="shell">
+<aside class="side">
+  <div class="brand"><div class="logo"><svg viewBox="0 0 140 140" aria-hidden="true"><defs><radialGradient id="shG3" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#4FD37A"/><stop offset=".6" stop-color="#22A04F"/><stop offset="1" stop-color="#157A3A"/></radialGradient></defs><path d="M70 70 C 72 92, 80 112, 96 128" fill="none" stroke="#0B1A12" stroke-width="9" stroke-linecap="round"/><path d="M70 70 C 72 92, 80 112, 96 128" fill="none" stroke="#22A04F" stroke-width="4" stroke-linecap="round"/><g transform="rotate(0 70 66)"><path d="M70 66 C 54 56, 36 40, 46 24 C 54 12, 68 18, 70 30 C 72 18, 86 12, 94 24 C 104 40, 86 56, 70 66 Z" fill="url(#shG3)" stroke="#0B1A12" stroke-width="3.5" stroke-linejoin="round"/><path d="M70 62 L70 34" stroke="#B8F0CF" stroke-width="2.4" stroke-linecap="round" opacity=".9"/></g><g transform="rotate(118 70 66)"><path d="M70 66 C 54 56, 36 40, 46 24 C 54 12, 68 18, 70 30 C 72 18, 86 12, 94 24 C 104 40, 86 56, 70 66 Z" fill="url(#shG3)" stroke="#0B1A12" stroke-width="3.5" stroke-linejoin="round"/><path d="M70 62 L70 34" stroke="#B8F0CF" stroke-width="2.4" stroke-linecap="round" opacity=".9"/></g><g transform="rotate(-118 70 66)"><path d="M70 66 C 54 56, 36 40, 46 24 C 54 12, 68 18, 70 30 C 72 18, 86 12, 94 24 C 104 40, 86 56, 70 66 Z" fill="url(#shG3)" stroke="#0B1A12" stroke-width="3.5" stroke-linejoin="round"/><path d="M70 62 L70 34" stroke="#B8F0CF" stroke-width="2.4" stroke-linecap="round" opacity=".9"/></g><circle cx="70" cy="66" r="4" fill="#157A3A" stroke="#0B1A12" stroke-width="2"/></svg></div><div><div class="bt">Personal Management System</div><div class="bs">Moustache F&amp;B</div></div></div>
+  <div class="navlabel">Dashboards</div>
+  <a class="navbtn" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.66 3.58 3 8 3s8-1.34 8-3V6"/></svg>
+    NC &amp; Discount
+  </a>
+  <a class="navbtn" href="deals.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18l-7 8v6l-4 2v-8z"/></svg>
+    Bar Deals
+  </a>
+  <a class="navbtn" href="electricity.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+    Electricity
+  </a>
+  <a class="navbtn" href="coal-gas.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c4 0 7-2.7 7-6.7 0-3.6-2.6-6-4.3-8.3-.4 2.1-1.6 3.5-3 4.2.3-3.2-1.2-6.6-3.9-9.2C8.1 5.6 5 9.4 5 15.3 5 19.3 8 22 12 22z"/></svg>
+    Coal &amp; Gas
+  </a>
+  <a class="navbtn on" href="kimirica.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+    Kimirica Orders
+  </a>
+  <button class="navbtn sub" data-tab="summary">Summary</button>
+  <button class="navbtn sub" data-tab="orders" id="nav-orders">Orders · Business Control</button>
+  <button class="navbtn sub" data-tab="pos" id="nav-pos">Purchase Orders · Finance <span class="badge hide" id="b-pos"></span></button>
+  <button class="navbtn sub" data-tab="rcv" id="nav-rcv">Receiving · Property <span class="badge hide" id="b-rcv"></span></button>
+  <button class="navbtn sub" data-tab="notes">Notifications <span class="badge hide" id="b-notes"></span></button>
+  <button class="navbtn sub" data-tab="settings" id="nav-settings">Settings</button>
+  <div class="sfoot">Company sign-in required · <button class="lnk" id="replayIntro" style="color:var(--sidemut);font-size:11px">Replay intro</button></div>
+</aside>
+<div class="main"><div class="wrap">
+  <div class="topbar">
+    <div class="greet">
+      <div class="eyebrow">☘️ Personal Management System <span class="eyesub">· Kimirica Orders</span></div>
+      <h1 id="title">Kimirica Orders</h1>
+      <p id="subline">—</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="bell" data-tab="notes" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="n hide" id="bellN"></span></button>
+    <div class="authbox" id="authbox"></div>
+  </div>
+  <div id="app"></div>
+</div></div>
+</div>
+<div class="scrim" id="scrim"><div class="modal wide" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* =====================================================================
+   KIMIRICA ORDERS
+   Business Control → Finance (PO) → Vendor dispatch → Property receiving → Finance payment
+   Uses ONLY these Firestore collections (never touches NC, Bar Deals or others):
+     kim_config/settings  – team, properties, company, vendor, PO settings
+     kim_orders/{id}      – an order round submitted by Business Control
+     kim_pos/{id}         – one per property per order: PO, dispatches, receiving, payments
+     kim_notes/{id}       – notifications
+   ===================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyAyIf3HFpSKt9F17H82rBkIvqdgqRVW2HI",
+  authDomain: "moustache-bar-dashboard.firebaseapp.com",
+  projectId: "moustache-bar-dashboard",
+  storageBucket: "moustache-bar-dashboard.firebasestorage.app",
+  messagingSenderId: "818303973324",
+  appId: "1:818303973324:web:10d7665c1a614738b9cf69"
+};
+const COMPANY_DOMAIN = "moustachescapes.com";
+const MAIN_ADMIN = "shubhams@moustachescapes.com";
+const C_CFG="kim_config", C_ORD="kim_orders", C_PO="kim_pos", C_NOTE="kim_notes";
+const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+const SHEET_API = "/api/sheet";
+
+const PROPS0 = [["Jawai Luxuria","56620"],["Ranthambore","44999"],["Udaipur Verandah","41642"],["Udaipur Luxuria","26548"],
+  ["Udaipur Select Haridasji","52629"],["Goa Luxuria","29173"],["Jaipur Hostel","29072"],["Mcleodganj Select","58490"],
+  ["Mussoorie Select","51888"],["Nainital Select","58563"],["Rishikesh Riverside","36817"],["Rishikesh Select","53443"],
+  ["Koksar","41115"],["Rishikesh Mohanchatti","60611"],["Kukas Luxuria","63543"],["Gokarna Luxuria","63648"],
+  ["Jim Corbett Luxuria","63646"],["Ranakpur Luxuria","63286"]];
+const DEFAULT_CFG = {
+  admins:[MAIN_ADMIN], bc:[], finance:[],
+  properties: PROPS0.map(([name,code])=>({name,code,addr:"",gstin:"",contact:"",phone:"",users:[]})),
+  buyer:{name:"Moustache Escapes",addr:"",gstin:"",email:"",phone:""},
+  vendor:{name:"Kimirica Hunter International Pvt. Ltd.",addr:"",gstin:"",contact:"",email:"",phone:""},
+  poPrefix:"MS/KIM", defaultGst:18, payDays:30,
+  terms:"1. Please mention this PO number on every invoice and delivery challan.\n2. Deliver to the ship-to address of the property shown above.\n3. Raise a separate tax invoice for each dispatch.\n4. Payment will be released after the property confirms receipt.\n5. Short, damaged or leaking items will be replaced by the vendor or deducted from the invoice.",
+  conditions:["Good","Damaged","Leaking","Expired / near expiry","Wrong item","Not received"],
+  rates:"", sheetUrl:""
+};
+
+/* =====================================================================
+   DATA LAYER  (Firebase, or in-memory with ?mock=1 for testing)
+   ===================================================================== */
+const MOCK = new URLSearchParams(location.search).has("mock");
+const DEL = {__del:true};
+const union = (...items) => ({__union:items});
+let DATA;
+async function makeFirebase(){
+  const [{initializeApp},A,F] = await Promise.all([import(FB+"firebase-app.js"),import(FB+"firebase-auth.js"),import(FB+"firebase-firestore.js")]);
+  const app = initializeApp(firebaseConfig, "kimirica");
+  const auth = A.getAuth(app), db = F.getFirestore(app);
+  const conv = o => { if(o===DEL) return F.deleteField(); if(o&&o.__union) return F.arrayUnion(...o.__union);
+    if(o&&typeof o==="object"&&!Array.isArray(o)){ const r={}; for(const k in o) r[k]=conv(o[k]); return r; } return o; };
+  return {
+    onAuth: cb => A.onAuthStateChanged(auth, cb),
+    signIn: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()),
+    signOut: () => A.signOut(auth),
+    idToken: () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(""),
+    watch: (c,id,cb,err) => F.onSnapshot(F.doc(db,c,id), s=>cb(s.exists()?s.data():null), err),
+    watchAll: (c,cb,err) => F.onSnapshot(F.collection(db,c), qs=>cb(qs.docs.map(d=>({id:d.id,...d.data()}))), err),
+    merge: (c,id,o) => F.setDoc(F.doc(db,c,id), conv(o), {merge:true}),
+    del: (c,id) => F.deleteDoc(F.doc(db,c,id)),
+    newId: c => F.doc(F.collection(db,c)).id,
+    batch: async ops => { const b=F.writeBatch(db); ops.forEach(([c,id,o])=>b.set(F.doc(db,c,id),conv(o),{merge:true})); await b.commit(); },
+  };
+}
+function makeMock(){
+  const store={}, subs=[], clone=o=>o==null?null:JSON.parse(JSON.stringify(o));
+  const deep=(t,s)=>{ for(const k in s){ const v=s[k];
+    if(v&&v.__del) delete t[k];
+    else if(v&&v.__union){ t[k]=Array.isArray(t[k])?t[k]:[]; t[k].push(...clone(v.__union)); }
+    else if(v&&typeof v==="object"&&!Array.isArray(v)){ if(!t[k]||typeof t[k]!=="object") t[k]={}; deep(t[k],v); }
+    else t[k]=clone(v); } };
+  const fire=c=>subs.filter(s=>s.c===c).forEach(s=>setTimeout(()=>{ if(s.id) s.cb(clone(store[c+"/"+s.id]||null)); else s.cb(Object.entries(store).filter(([k])=>k.startsWith(c+"/")).map(([k,v])=>({id:k.slice(c.length+1),...clone(v)}))); },0));
+  const as=new URLSearchParams(location.search).get("as")||MAIN_ADMIN; let authCb=null, n=0;
+  window.__mock={store,setUser:em=>authCb&&authCb({email:em,displayName:em.split("@")[0],emailVerified:true})};
+  const api = {
+    onAuth: cb=>{ authCb=cb; setTimeout(()=>cb({email:as,displayName:as.split("@")[0],emailVerified:true}),0); },
+    signIn: async()=>{}, signOut: async()=>authCb&&authCb(null), idToken: async()=>"mock",
+    watch:(c,id,cb)=>{ const s={c,id,cb}; subs.push(s); setTimeout(()=>cb(clone(store[c+"/"+id]||null)),0); return ()=>subs.splice(subs.indexOf(s),1); },
+    watchAll:(c,cb)=>{ const s={c,cb}; subs.push(s); fire(c); return ()=>subs.splice(subs.indexOf(s),1); },
+    merge: async(c,id,o)=>{ const k=c+"/"+id; store[k]=store[k]||{}; deep(store[k],o); fire(c); },
+    del: async(c,id)=>{ delete store[c+"/"+id]; fire(c); },
+    newId: c=>"m"+(++n)+Date.now().toString(36),
+    batch: async ops=>{ ops.forEach(([c,id,o])=>{ const k=c+"/"+id; store[k]=store[k]||{}; deep(store[k],o); }); [...new Set(ops.map(o=>o[0]))].forEach(fire); },
+  };
+  window.__mock.api=api; return api;
+}
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => (""+(s??"")).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "₹"+Math.round(+n||0).toLocaleString("en-IN");
+const money2 = n => "₹"+(+n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const qf = n => (+n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+const sum = a => a.reduce((x,y)=>x+(+y||0),0);
+const r2 = n => Math.round((+n||0)*100)/100;
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const isoOf = ms => { const d=new Date(ms); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const fmtDate = iso => { if(!iso) return "—"; const [y,m,d]=(""+iso).slice(0,10).split("-"); return `${+d} ${MON[+m-1]} ${y}`; };
+const fmtTime = ms => { const d=new Date(ms); return fmtDate(isoOf(ms))+", "+d.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}); };
+const fyOf = iso => { const y=+iso.slice(0,4), m=+iso.slice(5,7); return m>=4?y:y-1; };
+const fyLabel = y => `FY ${y}-${String((y+1)%100).padStart(2,"0")}`;
+const fyShort = y => `${String(y%100).padStart(2,"0")}-${String((y+1)%100).padStart(2,"0")}`;
+const daysBetween = (a,b) => Math.round((Date.parse(b)-Date.parse(a))/86400000);
+const normC = s => (""+(s??"")).toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const toNum = v => { if(typeof v==="number") return v; const s=(""+(v??"")).replace(/[,₹\s]/g,"").replace(/[^0-9.\-]/g,""); return s===""?NaN:+s; };
+const emails = s => (Array.isArray(s)?s:(""+(s||"")).split(/[\s,;]+/)).map(x=>(""+x).trim().toLowerCase()).filter(x=>x.includes("@"));
+const ekey = e => (""+e).replace(/[.\/\[\]#$*~@]/g,"_");
+let toastT; function toast(msg,err){ const t=$("toast"); t.textContent=msg; t.classList.toggle("err",!!err); t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),3400); }
+function loadScript(src){ return new Promise((ok,no)=>{ if(document.querySelector(`script[src="${src}"]`)) return ok(); const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>no(new Error("Could not load "+src)); document.head.appendChild(s); }); }
+async function needXLSX(){ if(!window.XLSX) await loadScript(XLSX_URL); return window.XLSX; }
+function inWords(n){ // Indian numbering, rupees and paise
+  const a=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  const b=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  const two=x=>x<20?a[x]:b[Math.floor(x/10)]+(x%10?" "+a[x%10]:"");
+  const three=x=>(x>=100?a[Math.floor(x/100)]+" Hundred"+(x%100?" ":""):"")+(x%100?two(x%100):"");
+  const w=x=>{ if(!x) return "Zero"; let s=""; const cr=Math.floor(x/1e7); x%=1e7; const l=Math.floor(x/1e5); x%=1e5; const t=Math.floor(x/1e3); x%=1e3;
+    if(cr) s+=w(cr)+" Crore "; if(l) s+=two(l)+" Lakh "; if(t) s+=two(t)+" Thousand "; if(x) s+=three(x); return s.trim(); };
+  const r=Math.floor(n), p=Math.round((n-r)*100);
+  return "Rupees "+w(r)+(p?" and "+two(p)+" Paise":"")+" Only";
+}
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+let CFG = JSON.parse(JSON.stringify(DEFAULT_CFG)), cfgSaved=false;
+let ORDERS=[], POS=[], NOTES=[];
+const S = { user:null, ok:false, tab:"summary", prop:"__all", order:"__all", stage:"__all", fy:"__all", q:"", noteFilter:"unread" };
+let PARSED=null;       // order preview before submit
+let WS=null;           // open PO workspace {id, tab}
+let EDIT=null;         // PO being edited
+let FORM=null;         // open dispatch / receive / payment form
+const me = () => (S.user&&S.user.email||"").toLowerCase();
+const isAdmin = () => me()===MAIN_ADMIN || emails(CFG.admins).includes(me());
+const isBC = () => isAdmin() || emails(CFG.bc).includes(me());
+const isFin = () => isAdmin() || emails(CFG.finance).includes(me());
+const myProps = () => CFG.properties.filter(p=>emails(p.users).includes(me())).map(p=>p.code);
+const canRcv = code => isAdmin() || myProps().includes(code);
+const isPropOnly = () => !isBC() && !isFin() && myProps().length>0;
+const propBy = c => CFG.properties.find(p=>p.code===c) || {name:c,code:c};
+const propName = c => propBy(c).name;
+const roleLabel = () => [isAdmin()?"Admin":null, !isAdmin()&&isBC()?"Business Control":null, !isAdmin()&&isFin()?"Finance":null, myProps().length?("Property · "+myProps().map(propName).join(", ")):null].filter(Boolean).join(" · ") || "View only";
+const visiblePOs = () => POS.filter(p=> !isPropOnly() || myProps().includes(p.prop));
+
+/* ---------- PO maths and status ---------- */
+function calc(items){
+  const lines=(items||[]).map(it=>{ const amt=(+it.qty||0)*(+it.rate||0); const tax=amt*(+it.gst||0)/100; return {amt,tax,total:amt+tax}; });
+  return {lines, qty:sum((items||[]).map(i=>+i.qty||0)), sub:sum(lines.map(l=>l.amt)), tax:sum(lines.map(l=>l.tax)), total:sum(lines.map(l=>l.total))};
+}
+const dispList = p => Object.entries(p.dispatches||{}).filter(([,d])=>d&&d.date).map(([id,d])=>({...d,id})).sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id));
+let LR_CACHE=null, LR_KEY=null;
+const itemsOf = p => (p.po&&p.po.items&&p.po.items.length) ? p.po.items : fillRates(p.req||[]);
+const paidIds = p => new Set((p.payments||[]).flatMap(x=>x.inv||[]));
+function issuesOf(p){
+  const items=itemsOf(p), out=[];
+  dispList(p).forEach(d=>{ if(!d.rcv||!d.rcv.date) return;
+    items.forEach((it,i)=>{ const dq=+(d.lines||[])[i]||0; const l=(d.rcv.lines||[])[i]||{}; const rq=+l.qty||0, dm=+l.dmg||0, cond=l.cond||"Good";
+      if(!dq && !rq) return; const short=Math.max(0,dq-rq);
+      if(short>0 || dm>0 || cond!=="Good"){ const res=(d.res||{})[i]||null;
+        out.push({poId:p.id,prop:p.prop,dId:d.id,i,item:it.item,unit:it.unit||"",dq,rq,dm,short,cond,remark:l.remark||"",date:d.rcv.date,inv:d.invNo||"",res,resolved:!!res,
+          value:(short+dm)*(+it.rate||0)*(1+(+it.gst||0)/100)}); } }); });
+  return out;
+}
+const STAGES = [["po","Awaiting PO","Finance"],["send","PO ready to send","Finance"],["vendor","With vendor","Kimirica"],["rcv","Awaiting receipt","Property"],["pay","Payment due","Finance"],["part","Partly dispatched","Kimirica"],["done","Completed","—"]];
+function st(p){
+  const items=itemsOf(p), D=dispList(p), paid=paidIds(p);
+  const ord=items.map(i=>+i.qty||0), ordQ=sum(ord);
+  const disp=items.map((_,i)=>sum(D.map(d=>+(d.lines||[])[i]||0))), dispQ=sum(disp);
+  const recvD=D.filter(d=>d.rcv&&d.rcv.date), unrcv=D.filter(d=>!(d.rcv&&d.rcv.date));
+  const rcv=items.map((_,i)=>sum(recvD.map(d=>+(((d.rcv.lines||[])[i]||{}).qty)||0))), rcvQ=sum(rcv);
+  const good=items.map((_,i)=>sum(recvD.map(d=>{ const l=(d.rcv.lines||[])[i]||{}; return Math.max(0,(+l.qty||0)-(+l.dmg||0)); })));
+  const unpaidRecv=recvD.filter(d=>!paid.has(d.id)), unpaid=D.filter(d=>!paid.has(d.id));
+  const issues=issuesOf(p), openIssues=issues.filter(x=>!x.resolved);
+  const closed=!!p.closedAt, dispFull=ordQ>0&&(dispQ>=ordQ||closed);
+  const value=calc(items).total;
+  const invTotal=sum(D.map(d=>+d.invAmt||0)), paidAmt=sum((p.payments||[]).map(x=>+x.amount||0));
+  const dueAmt=sum(unpaidRecv.map(d=>+d.invAmt||0));
+  let key;
+  if(p.cancelled) key="cancel";
+  else if(!p.final) key="po";
+  else if(!p.sentAt) key="send";
+  else if(!D.length) key="vendor";
+  else if(unrcv.length) key="rcv";
+  else if(unpaidRecv.length) key="pay";
+  else if(!dispFull) key="part";
+  else key="done";
+  const lab = key==="cancel"?["cancel","Cancelled","—"]:STAGES.find(s=>s[0]===key);
+  const steps=[1, p.final?1:0, p.sentAt?1:0, dispFull?1:(dispQ>0?.5:0), (dispFull&&D.length&&!unrcv.length)?1:(recvD.length?.5:0), (dispFull&&D.length&&!unpaid.length)?1:((p.payments||[]).length?.5:0)];
+  return {key,label:lab[1],owner:lab[2],items,D,ord,ordQ,disp,dispQ,rcv,rcvQ,good,recvD,unrcv,unpaid,unpaidRecv,paid,issues,openIssues,dispFull,value,invTotal,paidAmt,dueAmt,steps,closed,
+    pendQ:Math.max(0,ordQ-sum(good))};
+}
+const TRK_LAB=["Order","PO","Sent","Dispatch","Received","Paid"];
+function trk(steps,lg){ return `<div class="trk ${lg?"trk-lg":""}" title="${TRK_LAB.map((l,i)=>l+": "+(steps[i]===1?"done":steps[i]?"part":"—")).join(" · ")}">`+steps.map((s,i)=>(i?`<b class="${s>0&&steps[i-1]===1?"d":""}"></b>`:"")+`<i class="${s===1?"d":s?"h":""}">${s===1?"✓":i+1}</i>`).join("")+`</div>`+(lg?`<div class="trk-lab">${TRK_LAB.map(l=>`<span>${l}</span>`).join("")}</div>`:""); }
+const pill = s => `<span class="st-pill s-${s.key}">${esc(s.label)}</span>`;
+const poNoOf = p => (p.po&&p.po.no&&p.final) ? p.po.no : "—";
+const orderOf = id => ORDERS.find(o=>o.id===id) || {};
+
+/* ---------- notifications ---------- */
+const noteFor = n => isAdmin() || (n.to||[]).some(t => (t==="finance"&&isFin()) || (t==="bc"&&isBC()) || (t.startsWith("prop:")&&myProps().includes(t.slice(5))) || t===me());
+const myNotes = () => NOTES.filter(noteFor).sort((a,b)=>b.at-a.at);
+const unread = () => myNotes().filter(n=>!(n.read||{})[ekey(me())]);
+async function notify(to,kind,title,body,po){
+  const id=DATA.newId(C_NOTE);
+  await DATA.merge(C_NOTE,id,{at:Date.now(),to,kind,title,body,poId:po?po.id:"",prop:po?po.prop:"",by:me(),byName:S.user.displayName||me(),read:{[ekey(me())]:true}});
+}
+function mailtoFor(n){
+  const to=new Set(); (n.to||[]).forEach(t=>{ if(t==="finance") emails(CFG.finance).forEach(e=>to.add(e)); else if(t==="bc") emails(CFG.bc).forEach(e=>to.add(e)); else if(t.startsWith("prop:")) emails(propBy(t.slice(5)).users).forEach(e=>to.add(e)); else if(t.includes("@")) to.add(t); });
+  to.delete(me());
+  return `mailto:${[...to].join(",")}?subject=${encodeURIComponent(n.title)}&body=${encodeURIComponent(n.body+"\n\nOpen the dashboard: "+location.origin+location.pathname)}`;
+}
+const logE = t => ({log:union({at:Date.now(),by:me(),name:S.user.displayName||me(),t})});
+
+/* =====================================================================
+   SPREADSHEET READING  (upload or Google Sheet; one sheet per property)
+   ===================================================================== */
+const HDR = {
+  qty:["qty","quantity","order qty","order quantity","required qty","req qty","qty required","quantity required","requirement","total qty","order","nos","qty nos","indent qty"],
+  rate:["rate","price","unit price","rate per unit","unit rate","rate unit","cost","price per unit","basic rate"],
+  item:["item","items","item name","item description","product","product name","description","particulars","article","material","name of item","sku name","item details","amenity","amenities"],
+  sku:["sku","sku code","item code","product code","code","article code","item no","sr code"],
+  gst:["gst","gst %","gst%","gst rate","tax","tax %","tax rate","igst","igst %"],
+  remark:["remark","remarks","note","notes","comment","comments"],
+  prop:["property","hotel","property name","hotel name","location","unit name","outlet"],
+  unit:["unit","uom","units","pack","pack size","size","unit of measure","variant","ml"],
+};
+const nh = s => (""+(s??"")).toLowerCase().replace(/%/g," %").replace(/[^a-z%]+/g," ").replace(/\s+/g," ").trim();
+function mapCols(row){
+  const used=new Set(), cols={};
+  for(const key of Object.keys(HDR)){ const syn=HDR[key];
+    let idx=row.findIndex((c,i)=>!used.has(i)&&syn.includes(nh(c)));
+    if(idx<0) idx=row.findIndex((c,i)=>{ if(used.has(i)) return false; const h=nh(c); return h && syn.some(s=>s.length>2&&(h.startsWith(s+" ")||h.endsWith(" "+s))); });
+    if(idx>=0){ cols[key]=idx; used.add(idx); } }
+  return cols;
+}
+function propMatch(text){
+  const t=normC(text).replace(/\bmoustache\b/g,"").trim(); if(!t) return "";
+  const tt=new Set(t.split(" ")); let best=[];
+  CFG.properties.forEach(p=>{ const pn=normC(p.name), pt=pn.split(" ");
+    let sc=0; if(pn===t||p.code===t) sc=100; else if(pt.every(w=>tt.has(w))) sc=80+pt.length; else if([...tt].every(w=>pt.includes(w))) sc=60+tt.size;
+    if(sc) best.push([sc,p.code]); });
+  best.sort((a,b)=>b[0]-a[0]); if(!best.length) return ""; if(best.length>1&&best[0][0]===best[1][0]) return ""; return best[0][1];
+}
+function readWorkbook(wb, src){
+  const out=[];
+  wb.SheetNames.forEach(sn=>{
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:"",raw:true,blankrows:false});
+    let h=null; for(let r=0;r<Math.min(rows.length,25);r++){ const c=mapCols(rows[r]); if(c.item!=null&&c.qty!=null){ h={r,c}; break; } }
+    if(!h){ out.push({sheet:sn,prop:"",items:[],skip:"no Item / Qty columns found"}); return; }
+    // a property name written above the table (e.g. "Property: Goa Luxuria") is used if the sheet name doesn't match
+    let above=""; for(let r=0;r<h.r;r++) rows[r].forEach(v=>{ if(!above&&v) above=propMatch(v); });
+    const groups={};
+    for(let r=h.r+1;r<rows.length;r++){ const row=rows[r], c=h.c;
+      const item=(""+(row[c.item]??"")).trim(); if(!item||/^(grand\s*)?total\b/i.test(item)) continue;
+      const qty=toNum(row[c.qty]); if(!(qty>0)) continue;
+      let gst=c.gst!=null?toNum(row[c.gst]):NaN; if(gst>0&&gst<1) gst=gst*100;
+      const it={item,sku:c.sku!=null?(""+row[c.sku]).trim():"",unit:c.unit!=null?(""+row[c.unit]).trim():"",qty,rate:c.rate!=null&&toNum(row[c.rate])>0?toNum(row[c.rate]):null,gst:gst>=0?gst:null,remark:c.remark!=null?(""+row[c.remark]).trim():""};
+      const pk=c.prop!=null?(""+row[c.prop]).trim():"";
+      (groups[pk]=groups[pk]||[]).push(it); }
+    Object.entries(groups).forEach(([pk,items])=>{
+      const prop = pk ? propMatch(pk) : (propMatch(sn)||above);
+      out.push({sheet:pk?`${sn} › ${pk}`:sn,prop,items,on:true}); });
+    if(!Object.keys(groups).length) out.push({sheet:sn,prop:propMatch(sn),items:[],skip:"no rows with a quantity"});
+  });
+  return {src, sheets:out};
+}
+/* rates: sheet → rate list in Settings → last PO rate for the same item */
+function rateList(){ const m={}; (CFG.rates||"").split("\n").forEach(l=>{ const [item,sku,unit,rate,gst]=l.split("|").map(x=>(x||"").trim()); if(item&&toNum(rate)>0){ const v={item,sku,unit,rate:toNum(rate),gst:toNum(gst)>=0?toNum(gst):null}; m["i:"+normC(item)]=v; if(sku) m["s:"+normC(sku)]=v; } }); return m; }
+function lastRates(){ if(LR_KEY===POS&&LR_CACHE) return LR_CACHE; const m={}; POS.filter(p=>p.final&&p.po).sort((a,b)=>(a.po.date||"").localeCompare(b.po.date||"")).forEach(p=>p.po.items.forEach(it=>{ if(+it.rate>0) m[normC(it.item)]={rate:+it.rate,gst:+it.gst}; })); LR_KEY=POS; LR_CACHE=m; return m; }
+function fillRates(items){
+  const rl=rateList(), lr=lastRates();
+  return items.map(it=>{ const r=(it.sku&&rl["s:"+normC(it.sku)])||rl["i:"+normC(it.item)]||null, l=lr[normC(it.item)]||null;
+    const rate=it.rate>0?it.rate:(r?r.rate:(l?l.rate:0));
+    const gst=it.gst!=null&&it.gst!==""?+it.gst:(r&&r.gst!=null?r.gst:(l?l.gst:+CFG.defaultGst||0));
+    return {item:it.item,sku:it.sku||(r&&r.sku)||"",unit:it.unit||(r&&r.unit)||"",qty:+it.qty,rate:r2(rate),gst:+gst,remark:it.remark||""}; });
+}
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+let rT; function scheduleRender(){ clearTimeout(rT); rT=setTimeout(render,60); }
+function render(){
+  renderAuth();
+  const tabs={summary:true,orders:isBC(),pos:isFin(),rcv:isAdmin()||myProps().length>0,notes:true,settings:isAdmin()};
+  document.querySelectorAll(".navbtn.sub").forEach(b=>{ b.classList.toggle("on",b.dataset.tab===S.tab); b.classList.toggle("hide",S.ok&&!tabs[b.dataset.tab]); });
+  if(S.ok && !tabs[S.tab]) S.tab="summary";
+  badges();
+  const app=$("app");
+  if(!S.ok){ app.innerHTML=signinView(); $("title").textContent="Kimirica Orders"; $("subline").textContent="Sign in to continue"; return; }
+  $("title").textContent={summary:"Kimirica Orders · Summary",orders:"Orders · Business Control",pos:"Purchase Orders · Finance",rcv:"Receiving · Property",notes:"Notifications",settings:"Settings"}[S.tab];
+  $("subline").textContent = S.tab==="settings"?"Team, properties, PO format and data source":((S.prop==="__all"?(isPropOnly()?myProps().map(propName).join(", "):"All properties"):propName(S.prop))+" · "+roleLabel());
+  const keep=window.scrollY;
+  let h=`<div id="errbanner"></div>`;
+  if(!cfgSaved && isAdmin()) h+=`<div class="banner info">☘️ First time here: open <b>Settings</b>, add the Business Control and Finance emails, each property's receiving users and ship-to address, and the vendor details, then click <b>Save settings</b>.</div>`;
+  if(S.tab==="summary") h+=summaryView();
+  else if(S.tab==="orders") h+=ordersView();
+  else if(S.tab==="pos") h+=posView();
+  else if(S.tab==="rcv") h+=rcvView();
+  else if(S.tab==="notes") h+=notesView();
+  else if(S.tab==="settings") h+=settingsView();
+  app.innerHTML=h; window.scrollTo(0,keep);
+  if(WS && !FORM && !EDIT) renderWS();
+}
+function badges(){
+  const set=(id,n)=>{ const b=$(id); if(!b) return; b.textContent=n; b.classList.toggle("hide",!n); };
+  const u=S.ok?unread().length:0; set("b-notes",u); set("bellN",u);
+  const v=S.ok?visiblePOs().map(p=>[p,st(p)]):[];
+  set("b-pos", S.ok&&isFin()? v.filter(([,s])=>["po","send","pay"].includes(s.key)).length:0);
+  set("b-rcv", S.ok? v.filter(([p,s])=>canRcv(p.prop)&&s.unrcv.length).length:0);
+}
+function renderAuth(){
+  const box=$("authbox");
+  if(!S.user){ box.innerHTML=`<button class="gbtn" data-act="signin">${G_ICON} Sign in with Google</button>`; return; }
+  box.innerHTML=`<div><span class="nm">${esc(S.user.displayName||S.user.email)}</span><span class="rl ${isAdmin()||isBC()||isFin()?"":"prop"}">${esc(S.ok?roleLabel():"No access")}</span></div><button class="lnk" data-act="signout" style="color:var(--muted)">Sign out</button>`;
+}
+const G_ICON=`<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0012 23z"/><path fill="#FBBC05" d="M5.84 14.11a6.6 6.6 0 010-4.22V7.05H2.18a11 11 0 000 9.9l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 002.18 7.05l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>`;
+function signinView(){
+  const msg=S.user?`You are signed in as <b>${esc(S.user.email)}</b>. Only <b>@${COMPANY_DOMAIN}</b> accounts can use this dashboard.`:`Sign in with your <b>@${COMPANY_DOMAIN}</b> Google account to see Kimirica orders.`;
+  return `<div class="card signin"><h2>Company sign-in required</h2><p>${msg}</p><button class="btn primary" data-act="${S.user?"signout":"signin"}">${S.user?"Use another account":"Sign in with Google"}</button></div>`;
+}
+
+/* ---------- filters ---------- */
+function filtered(){
+  const q=normC(S.q);
+  return visiblePOs().map(p=>({p,s:st(p),o:orderOf(p.orderId)})).filter(({p,s,o})=>{
+    if(S.prop!=="__all"&&p.prop!==S.prop) return false;
+    if(S.order!=="__all"&&p.orderId!==S.order) return false;
+    if(S.fy!=="__all"&&fyOf(isoOf(o.submittedAt||p.createdAt||Date.now()))!==+S.fy) return false;
+    if(S.stage==="open"&&["done","cancel"].includes(s.key)) return false;
+    if(S.stage==="issues"&&!s.openIssues.length) return false;
+    if(!["__all","open","issues"].includes(S.stage)&&s.key!==S.stage) return false;
+    if(q && !normC([propName(p.prop),poNoOf(p),o.title,...s.items.map(i=>i.item+" "+(i.sku||""))].join(" ")).includes(q)) return false;
+    return true;
+  }).sort((a,b)=>(b.o.submittedAt||0)-(a.o.submittedAt||0)||propName(a.p.prop).localeCompare(propName(b.p.prop)));
+}
+function filtersView(opts={}){
+  const props=(isPropOnly()?CFG.properties.filter(p=>myProps().includes(p.code)):CFG.properties).slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const fys=[...new Set(ORDERS.map(o=>fyOf(isoOf(o.submittedAt||Date.now()))).concat([fyOf(today())]))].sort((a,b)=>b-a);
+  return `<div class="filters">
+    <div class="fld"><label>Property</label><select data-f="prop"><option value="__all">${isPropOnly()?"My properties":"All properties"}</option>${props.map(p=>`<option value="${esc(p.code)}" ${S.prop===p.code?"selected":""}>${esc(p.name)}</option>`).join("")}</select></div>
+    <div class="vsep"></div>
+    <div class="fld"><label>Order</label><select data-f="order"><option value="__all">All orders</option>${ORDERS.slice().sort((a,b)=>(b.submittedAt||0)-(a.submittedAt||0)).map(o=>`<option value="${esc(o.id)}" ${S.order===o.id?"selected":""}>${esc(o.title)}</option>`).join("")}</select></div>
+    <div class="fld"><label>FY</label><select data-f="fy"><option value="__all">All</option>${fys.map(y=>`<option value="${y}" ${String(S.fy)===String(y)?"selected":""}>${fyLabel(y)}</option>`).join("")}</select></div>
+    ${opts.noStage?"":`<div class="fld"><label>Status</label><select data-f="stage"><option value="__all">All</option><option value="open" ${S.stage==="open"?"selected":""}>Open (not completed)</option><option value="issues" ${S.stage==="issues"?"selected":""}>Short / damaged open</option>${STAGES.concat([["cancel","Cancelled"]]).map(s=>`<option value="${s[0]}" ${S.stage===s[0]?"selected":""}>${s[1]}</option>`).join("")}</select></div>`}
+    <div class="vsep"></div>
+    <div class="fld"><label>Search</label><input data-f="q" value="${esc(S.q)}" placeholder="item, PO no…" style="width:150px"></div>
+    <div class="spacer"></div>
+    ${opts.extra||""}
+  </div>`;
+}
+
+/* ---------- SUMMARY ---------- */
+function summaryView(){
+  const rows=filtered(); const all=rows.filter(r=>r.s.key!=="cancel");
+  const cnt=k=>all.filter(r=>r.s.key===k).length;
+  const issues=all.flatMap(r=>r.s.openIssues);
+  const val=sum(all.map(r=>r.p.final?r.s.value:0)), due=sum(all.map(r=>r.s.dueAmt)), paid=sum(all.map(r=>r.s.paidAmt));
+  const open=all.filter(r=>r.s.key!=="done");
+  let h=filtersView({extra:`<button class="btn ghost sm" data-act="xlsSummary">⬇ Excel</button>`});
+  h+=`<div class="stats s4">
+    <div class="stat click" data-stage="open"><div class="lbl">Open POs</div><div class="num">${open.length}</div><div class="sub">${all.length} in view · ${new Set(all.map(r=>r.p.orderId)).size} order round(s)</div></div>
+    <div class="stat"><div class="lbl">PO value (finalised)</div><div class="num">${money(val)}</div><div class="sub">incl. GST</div></div>
+    <div class="stat click ${due?"alert":""}" data-stage="pay"><div class="lbl">Payment due</div><div class="num">${money(due)}</div><div class="sub">received, not yet paid</div></div>
+    <div class="stat click ${issues.length?"alert":"good"}" data-stage="issues"><div class="lbl">Short / damaged lines open</div><div class="num">${issues.length}</div><div class="sub">${issues.length?money(sum(issues.map(i=>i.value)))+" value":"nothing open"}</div></div>
+  </div>`;
+  h+=`<div class="pipe">${STAGES.map(([k,l,o])=>`<button data-stage="${k}" class="${S.stage===k?"on":""}"><div class="k">${l}</div><div class="v">${cnt(k)}</div><div class="o">with ${o}</div></button>`).join("")}</div>`;
+  h+=`<div class="sec-head"><h2>Orders &amp; POs</h2><span class="pill">${rows.length}</span><span class="hint">Click a row to open the PO, dispatches, receiving and payments.</span>${S.stage!=="__all"?`<button class="qbtn" data-stage="__all">Clear status filter</button>`:""}</div>`;
+  h+=poTable(rows);
+  if(issues.length) h+=issuesSection(issues);
+  if(S.prop!=="__all") h+=historySection(S.prop);
+  else h+=propSection(all);
+  return h;
+}
+function poTable(rows, act){
+  if(!rows.length) return `<div class="panel"><div class="empty">No POs match these filters.${isBC()&&!ORDERS.length?" Start by creating an order in <b>Orders · Business Control</b>.":""}</div></div>`;
+  return `<div class="panel" data-keep="pot"><table><thead><tr><th>Property</th><th>Order</th><th>PO no.</th><th class="r">Value</th><th>Progress</th><th>Status</th><th class="r">Dispatched</th><th class="r">Received</th><th class="r">Paid</th>${act?"<th></th>":""}</tr></thead><tbody>
+  ${rows.map(({p,s,o})=>`<tr class="click" data-open="${esc(p.id)}">
+    <td><b>${esc(propName(p.prop))}</b></td>
+    <td><div>${esc(o.title||"—")}</div><div class="hint">${o.submittedAt?fmtDate(isoOf(o.submittedAt)):""}</div></td>
+    <td>${esc(poNoOf(p))}${p.final&&p.po.date?`<div class="hint">${fmtDate(p.po.date)}</div>`:""}</td>
+    <td class="r tnum">${p.final?money(s.value):`<span class="hint">~${money(s.value)}</span>`}</td>
+    <td>${trk(s.steps)}</td>
+    <td>${pill(s)}<div>${s.openIssues.length?`<span class="chip red">${s.openIssues.length} short/damaged</span>`:""}${s.key==="part"||(s.dispQ&&s.dispQ<s.ordQ&&!s.closed&&s.key!=="cancel")?`<span class="chip amb">${qf(s.ordQ-s.dispQ)} qty to come</span>`:""}${s.closed?`<span class="chip gry">closed short</span>`:""}</div></td>
+    <td class="r tnum">${s.ordQ?Math.round(s.dispQ/s.ordQ*100):0}%<div class="hint">${s.D.length} dispatch${s.D.length===1?"":"es"}</div></td>
+    <td class="r tnum">${s.dispQ?Math.round(s.rcvQ/s.dispQ*100):0}%<div class="hint">${s.unrcv.length?s.unrcv.length+" pending":""}</div></td>
+    <td class="r tnum">${money(s.paidAmt)}${s.dueAmt?`<div class="hint" style="color:var(--red)">${money(s.dueAmt)} due</div>`:""}</td>
+    ${act?`<td>${act(p,s)}</td>`:""}</tr>`).join("")}
+  </tbody></table></div>`;
+}
+function issuesSection(list){
+  return `<div class="sec-head"><h2>Short / damaged — open</h2><span class="pill" style="background:var(--red)">${list.length}</span><span class="hint">From property receiving. Finance or Business Control can mark each one resolved (replaced, credit note, deducted).</span></div>
+  <div class="panel"><table><thead><tr><th>Property</th><th>PO / invoice</th><th>Item</th><th class="r">Dispatched</th><th class="r">Received</th><th class="r">Damaged</th><th>Condition</th><th>Remark</th><th>Received on</th><th class="r">Value</th>${isFin()||isBC()?"<th></th>":""}</tr></thead><tbody>
+  ${list.map(x=>{ const p=POS.find(q=>q.id===x.poId); return `<tr class="redrow"><td><b>${esc(propName(x.prop))}</b></td><td>${esc(poNoOf(p))}<div class="hint">Inv ${esc(x.inv||"—")}</div></td><td>${esc(x.item)}</td><td class="r">${qf(x.dq)}</td><td class="r">${qf(x.rq)}${x.short?`<div class="hint" style="color:var(--red)">short ${qf(x.short)}</div>`:""}</td><td class="r">${x.dm?qf(x.dm):"—"}</td><td>${esc(x.cond)}</td><td class="det small">${esc(x.remark)}</td><td>${fmtDate(x.date)}</td><td class="r tnum">${money(x.value)}</td>
+  ${isFin()||isBC()?`<td><button class="btn ghost sm" data-resolve="${esc(x.poId+"|"+x.dId+"|"+x.i)}">Resolve</button></td>`:""}</tr>`; }).join("")}
+  </tbody></table></div>`;
+}
+function historySection(code){
+  const m={};
+  POS.filter(p=>p.prop===code&&!p.cancelled).forEach(p=>{ const s=st(p), o=orderOf(p.orderId); const d=(p.final&&p.po.date)||isoOf(o.submittedAt||Date.now());
+    s.items.forEach((it,i)=>{ const k=normC(it.item); const r=m[k]=m[k]||{item:it.item,unit:it.unit,n:0,ord:0,rcv:0,good:0,last:"",rate:0,pos:[]};
+      r.n++; r.ord+=+it.qty||0; r.rcv+=s.rcv[i]||0; r.good+=s.good[i]||0; if(d>=r.last){ r.last=d; r.rate=+it.rate||r.rate; r.unit=it.unit||r.unit; } }); });
+  const list=Object.values(m).sort((a,b)=>b.last.localeCompare(a.last)||a.item.localeCompare(b.item));
+  return `<div class="sec-head"><h2>Items ordered — ${esc(propName(code))}</h2><span class="pill">${list.length}</span><span class="hint">Every item this property has ordered from Kimirica, across all orders.</span></div>
+  <div class="panel"><table><thead><tr><th>Item</th><th>Unit</th><th class="r">Times ordered</th><th class="r">Total ordered</th><th class="r">Total received</th><th class="r">Received good</th><th class="r">Last rate</th><th>Last ordered</th></tr></thead><tbody>
+  ${list.map(r=>`<tr><td><b>${esc(r.item)}</b></td><td>${esc(r.unit||"—")}</td><td class="r">${r.n}</td><td class="r tnum">${qf(r.ord)}</td><td class="r tnum">${qf(r.rcv)}</td><td class="r tnum" style="${r.good<r.ord?"color:var(--amber)":""}">${qf(r.good)}</td><td class="r tnum">${r.rate?money2(r.rate):"—"}</td><td>${fmtDate(r.last)}</td></tr>`).join("")||`<tr><td colspan="8" class="empty">No orders yet for this property.</td></tr>`}
+  </tbody></table></div>`;
+}
+function propSection(all){
+  const g={}; all.forEach(r=>{ const x=g[r.p.prop]=g[r.p.prop]||{n:0,open:0,val:0,due:0,iss:0,last:null,lastS:null}; x.n++; if(r.s.key!=="done") x.open++; x.val+=r.p.final?r.s.value:0; x.due+=r.s.dueAmt; x.iss+=r.s.openIssues.length;
+    if(!x.last||(r.o.submittedAt||0)>(x.last.o.submittedAt||0)){ x.last=r; } });
+  const list=Object.entries(g).sort((a,b)=>propName(a[0]).localeCompare(propName(b[0])));
+  if(!list.length) return "";
+  return `<div class="sec-head"><h2>By property</h2><span class="hint">Click a property to see its current status and every item it has ordered.</span></div>
+  <div class="panel"><table><thead><tr><th>Property</th><th class="r">POs</th><th class="r">Open</th><th>Latest PO status</th><th class="r">PO value</th><th class="r">Payment due</th><th class="r">Short / damaged</th></tr></thead><tbody>
+  ${list.map(([c,x])=>`<tr class="click" data-prop="${esc(c)}"><td><b>${esc(propName(c))}</b></td><td class="r">${x.n}</td><td class="r">${x.open}</td><td>${pill(x.last.s)} <span class="hint">${esc(x.last.o.title||"")}</span></td><td class="r tnum">${money(x.val)}</td><td class="r tnum">${x.due?money(x.due):"—"}</td><td class="r">${x.iss?`<span class="chip red">${x.iss}</span>`:"—"}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+
+/* ---------- ORDERS (Business Control) ---------- */
+function ordersView(){
+  const d=new Date(); const defTitle=`Kimirica order · ${MON[d.getMonth()]} ${d.getFullYear()}`;
+  let h=`<div class="flow"><div><b>1 · Business Control</b>Upload or fetch the order sheet and submit</div><div><b>2 · Finance</b>Prepare, edit and download the PO; send to Kimirica</div><div><b>3 · Finance</b>Record each dispatch with its tax invoice</div><div><b>4 · Property</b>Check against the PO, enter received qty and condition</div><div><b>5 · Auto alert</b>Short / damaged items go to Finance and Business Control</div><div><b>6 · Finance</b>Record payment with date; Business Control is notified</div></div>`;
+  h+=`<div class="card"><h3>New order</h3><p>Use one sheet (tab) per property, with columns like <b>Item</b>, <b>Qty</b> and optionally <b>SKU / Code</b>, <b>Unit</b>, <b>Rate</b>, <b>GST %</b>, <b>Remarks</b>. Rows without a quantity are skipped. A single sheet with a <b>Property</b> column also works.</p>
+    <div class="fgrid c3"><div class="f span2"><label>Order name</label><input id="ordTitle" value="${esc(PARSED&&PARSED.title||defTitle)}"></div><div class="f"><label>Required by (optional)</label><input type="date" id="ordNeed" value="${esc(PARSED&&PARSED.need||"")}"></div></div>
+    <div class="grid2">
+      <label class="drop" id="drop"><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>⬆ <b>Upload spreadsheet</b><br><span class="hint">Click or drop the .xlsx here</span></label>
+      <div class="drop" style="cursor:default"><b>Fetch from Google Sheet</b><div style="display:flex;gap:8px;margin-top:10px"><input id="gsUrl" value="${esc(CFG.sheetUrl||"")}" placeholder="Paste the Google Sheet link" style="flex:1;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-weight:600"><button class="btn primary sm" data-act="fetchSheet">Fetch</button></div><div class="hint" style="margin-top:6px">The sheet must be shared as “Anyone with the link · Viewer”.</div></div>
+    </div>
+    ${PARSED?previewView():""}
+  </div>`;
+  const list=ORDERS.slice().sort((a,b)=>(b.submittedAt||0)-(a.submittedAt||0));
+  h+=`<div class="sec-head"><h2>Submitted orders</h2><span class="pill">${list.length}</span></div>`;
+  h+=`<div class="panel"><table><thead><tr><th>Order</th><th>Submitted</th><th>Source</th><th class="r">Properties</th><th class="r">Items</th><th class="r">Est. value</th><th>Progress</th><th></th></tr></thead><tbody>
+  ${list.map(o=>{ const ps=POS.filter(p=>p.orderId===o.id); const ss=ps.map(st); const c=k=>ss.filter(s=>s.key===k).length;
+    return `<tr><td><b>${esc(o.title)}</b>${o.need?`<div class="hint">Needed by ${fmtDate(o.need)}</div>`:""}</td><td>${fmtDate(isoOf(o.submittedAt))}<div class="hint">${esc(o.byName||o.by||"")}</div></td><td class="det small">${esc(o.src||"")}</td><td class="r">${ps.length}</td><td class="r">${sum(ss.map(s=>s.items.length))}</td><td class="r tnum">${money(sum(ss.map(s=>s.value)))}</td>
+    <td>${STAGES.map(([k,l])=>c(k)?`<span class="chip ${k==="done"?"grn":k==="po"||k==="pay"?"amb":"gry"}">${c(k)} ${l.toLowerCase()}</span>`:"").join("")}${c("cancel")?`<span class="chip gry">${c("cancel")} cancelled</span>`:""}</td>
+    <td><button class="btn ghost sm" data-showorder="${esc(o.id)}">View POs</button>${isAdmin()&&ps.every(p=>!p.final)?` <button class="btn ghost sm" data-delorder="${esc(o.id)}" style="color:var(--red)">Delete</button>`:""}</td></tr>`; }).join("")||`<tr><td colspan="8" class="empty">No orders submitted yet.</td></tr>`}
+  </tbody></table></div>`;
+  return h;
+}
+function previewView(){
+  const P=PARSED; const ok=P.sheets.filter(s=>s.on&&s.items.length);
+  const dup=new Set(), seen=new Set(); ok.forEach(s=>{ if(s.prop){ if(seen.has(s.prop)) dup.add(s.prop); seen.add(s.prop); } });
+  const props=CFG.properties.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  return `<div class="sec-head" style="margin-top:18px"><h2>Check before submitting</h2><span class="hint">${esc(P.src)} · ${P.sheets.length} sheet(s)</span></div>
+  <div class="panel prev-list"><div class="prow h"><div>Sheet</div><div>Property</div><div>Items</div><div>Total qty</div><div>Est. value</div><div>Include</div></div>
+  ${P.sheets.map((s,i)=>{ const its=s.items.length?fillRates(s.items):[]; const v=calc(its).total;
+    return `<div class="prow ${s.on&&s.items.length?"":"off"}"><div><b>${esc(s.sheet)}</b>${s.skip?`<div class="hint">Skipped: ${esc(s.skip)}</div>`:""}</div>
+    <div>${s.items.length?`<select data-pp="${i}" class="${!s.prop||dup.has(s.prop)?"miss":""}"><option value="">Choose property…</option>${props.map(p=>`<option value="${esc(p.code)}" ${s.prop===p.code?"selected":""}>${esc(p.name)}</option>`).join("")}</select>${dup.has(s.prop)?`<div class="hint" style="color:var(--amber)">Same property twice: items will be combined</div>`:""}`:""}</div>
+    <div>${s.items.length?`<button class="lnk" data-pitems="${i}">${s.items.length} items</button>`:"—"}</div><div class="tnum">${qf(sum(s.items.map(x=>x.qty)))}</div><div class="tnum">${v?money(v):"—"}</div>
+    <div>${s.items.length?`<input type="checkbox" data-pon="${i}" ${s.on?"checked":""}>`:""}</div></div>`; }).join("")}
+  </div>
+  <div class="actions" style="margin-top:12px;justify-content:flex-end"><span class="hint">${ok.length} property sheet(s) · ${sum(ok.map(s=>s.items.length))} lines${ok.some(s=>!s.prop)?` · <b style="color:var(--amber)">choose the property for every included sheet</b>`:""}</span>
+  <button class="btn ghost" data-act="clearParsed">Cancel</button><button class="btn primary" data-act="submitOrder" ${!ok.length||ok.some(s=>!s.prop)?"disabled":""}>Submit to Finance →</button></div>`;
+}
+
+/* ---------- PURCHASE ORDERS (Finance) ---------- */
+function posView(){
+  const rows=filtered();
+  const grp=[["po","Prepare PO","Prepare the PO from the order, edit, download and finalise."],["send","Send to Kimirica","Download the final PO, email it to the vendor, then mark it sent."],["vendor","Waiting for dispatch","When Kimirica dispatches, record the tax invoice and quantities."],["part","Partly dispatched","More quantity still to come. Record the next dispatch, or close the PO short."],["rcv","Waiting for property receiving","The property is checking the delivery against the PO."],["pay","Payment due","Received by the property. Record the payment with its date."]];
+  const btn={po:"Prepare PO",send:"Mark sent",vendor:"Add dispatch",part:"Add dispatch",rcv:"View",pay:"Record payment"};
+  const tab={po:"po",send:"po",vendor:"disp",part:"disp",rcv:"rcv",pay:"pay"};
+  let h=filtersView({noStage:true});
+  grp.forEach(([k,t,hint])=>{ const list=rows.filter(r=>r.s.key===k); if(!list.length) return;
+    h+=`<div class="sec-head"><h2>${t}</h2><span class="pill">${list.length}</span><span class="hint">${hint}</span></div>`;
+    h+=poTable(list,(p)=>`<button class="btn ${k==="rcv"?"ghost":"primary"} sm" data-open="${esc(p.id)}" data-wtab="${tab[k]}">${btn[k]}</button>`); });
+  const done=rows.filter(r=>r.s.key==="done"||r.s.key==="cancel");
+  if(done.length){ h+=`<div class="sec-head"><h2>Completed &amp; cancelled</h2><span class="pill">${done.length}</span></div>`+poTable(done); }
+  if(!rows.length) h+=`<div class="panel"><div class="empty">No POs yet. They appear here as soon as Business Control submits an order.</div></div>`;
+  return h;
+}
+
+/* ---------- RECEIVING (Property) ---------- */
+function rcvView(){
+  const rows=filtered().filter(r=>canRcv(r.p.prop)&&r.s.key!=="cancel");
+  const waiting=rows.filter(r=>r.s.unrcv.length), coming=rows.filter(r=>r.p.sentAt&&!r.s.unrcv.length&&!r.s.dispFull), notyet=rows.filter(r=>!r.p.sentAt);
+  let h=filtersView({noStage:true});
+  h+=`<div class="sec-head"><h2>Deliveries to check</h2><span class="pill" style="${waiting.length?"background:var(--red)":""}">${sum(waiting.map(r=>r.s.unrcv.length))}</span><span class="hint">Open the PO, cross-check each item, enter the received qty and condition, add the receiving date, then submit.</span></div>`;
+  h+= waiting.length ? `<div class="panel"><table><thead><tr><th>Property</th><th>PO no.</th><th>Invoice</th><th>Dispatched on</th><th class="r">Qty dispatched</th><th></th></tr></thead><tbody>
+    ${waiting.flatMap(({p,s})=>s.unrcv.map(d=>`<tr><td><b>${esc(propName(p.prop))}</b></td><td>${esc(poNoOf(p))}</td><td>${esc(d.invNo||"—")}<div class="hint">${d.invDate?fmtDate(d.invDate):""}</div></td><td>${fmtDate(d.date)}${d.transporter||d.lr?`<div class="hint">${esc([d.transporter,d.lr].filter(Boolean).join(" · "))}</div>`:""}</td><td class="r">${qf(sum(d.lines||[]))}</td><td><button class="btn primary sm" data-open="${esc(p.id)}" data-wtab="rcv" data-did="${esc(d.id)}">Record receiving</button></td></tr>`)).join("")}
+    </tbody></table></div>` : `<div class="panel"><div class="empty">Nothing waiting. When Finance records a dispatch, it appears here and you get a notification.</div></div>`;
+  if(coming.length){ h+=`<div class="sec-head"><h2>PO shared · more to come</h2><span class="pill">${coming.length}</span><span class="hint">Kimirica has the PO. Finance will record each dispatch.</span></div>`+poTable(coming); }
+  if(notyet.length){ h+=`<div class="sec-head"><h2>Ordered · PO not sent yet</h2><span class="pill">${notyet.length}</span></div>`+poTable(notyet); }
+  const done=rows.filter(r=>r.s.recvD.length);
+  if(done.length){ h+=`<div class="sec-head"><h2>Received earlier</h2></div><div class="panel"><table><thead><tr><th>Property</th><th>PO no.</th><th>Invoice</th><th>Received on</th><th>By</th><th>Result</th></tr></thead><tbody>
+    ${done.flatMap(({p,s})=>s.recvD.map(d=>{ const iss=s.issues.filter(x=>x.dId===d.id); return `<tr class="click" data-open="${esc(p.id)}" data-wtab="rcv"><td><b>${esc(propName(p.prop))}</b></td><td>${esc(poNoOf(p))}</td><td>${esc(d.invNo||"—")}</td><td>${fmtDate(d.rcv.date)}</td><td>${esc(d.rcv.name||d.rcv.by||"")}</td><td>${iss.length?`<span class="chip red">${iss.length} short/damaged</span>`:`<span class="chip grn">All good</span>`}</td></tr>`; })).join("")}</tbody></table></div>`; }
+  return h;
+}
+
+/* ---------- NOTIFICATIONS ---------- */
+const NOTE_IC={order:"📋",po:"🧾",sent:"📨",disp:"🚚",rcv:"📦",short:"⚠️",pay:"💸",res:"✅"};
+function notesView(){
+  const all=myNotes(), list=S.noteFilter==="unread"?unread():all;
+  return `<div class="filters"><div class="tabs"><button data-nf="unread" class="${S.noteFilter==="unread"?"on":""}">Unread (${unread().length})</button><button data-nf="all" class="${S.noteFilter==="all"?"on":""}">All (${all.length})</button></div><div class="spacer"></div>${unread().length?`<button class="btn ghost sm" data-act="readAll">Mark all read</button>`:""}</div>
+  <div class="panel">${list.slice(0,300).map(n=>{ const u=!(n.read||{})[ekey(me())]; return `<div class="note-card ${u?"unread":""}"><div class="ic ${n.kind}">${NOTE_IC[n.kind]||"🔔"}</div>
+    <div class="bd"><div class="tt">${u?`<span class="dot"></span>`:""}${esc(n.title)}</div><div class="tx">${esc(n.body)}</div><div class="tm">${fmtTime(n.at)} · ${esc(n.byName||n.by)}</div></div>
+    <div class="ac">${n.poId?`<button class="btn ghost sm" data-open="${esc(n.poId)}" data-note="${esc(n.id)}">Open PO</button>`:""}<a class="btn ghost sm" href="${esc(mailtoFor(n))}" style="text-decoration:none">✉ Email</a>${u?`<button class="btn ghost sm" data-read="${esc(n.id)}">Mark read</button>`:""}</div></div>`; }).join("")||`<div class="empty">${S.noteFilter==="unread"?"You're all caught up.":"No notifications yet."}</div>`}</div>`;
+}
+
+/* ---------- SETTINGS ---------- */
+function settingsView(){
+  const C=CFG, b=C.buyer||{}, v=C.vendor||{};
+  return `<div class="card"><h3>Team</h3><p>Emails separated by commas. Admins can change settings and do every step.</p>
+    <div class="fgrid c3"><div class="f"><label>Business Control</label><textarea id="s-bc">${esc(emails(C.bc).join(", "))}</textarea></div><div class="f"><label>Finance</label><textarea id="s-fin">${esc(emails(C.finance).join(", "))}</textarea></div><div class="f"><label>Admins</label><textarea id="s-adm">${esc(emails(C.admins).join(", "))}</textarea></div></div></div>
+  <div class="grid2">
+    <div class="card"><h3>Our company (Bill to)</h3><p>Printed on every PO.</p><div class="fgrid c2">
+      <div class="f span2"><label>Company name</label><input id="s-bn" value="${esc(b.name)}"></div><div class="f span2"><label>Billing address</label><textarea id="s-ba">${esc(b.addr)}</textarea></div>
+      <div class="f"><label>GSTIN</label><input id="s-bg" value="${esc(b.gstin)}"></div><div class="f"><label>Phone</label><input id="s-bp" value="${esc(b.phone)}"></div><div class="f span2"><label>Email</label><input id="s-be" value="${esc(b.email)}"></div></div></div>
+    <div class="card"><h3>Vendor</h3><p>Kimirica's details for the PO.</p><div class="fgrid c2">
+      <div class="f span2"><label>Vendor name</label><input id="s-vn" value="${esc(v.name)}"></div><div class="f span2"><label>Address</label><textarea id="s-va">${esc(v.addr)}</textarea></div>
+      <div class="f"><label>GSTIN</label><input id="s-vg" value="${esc(v.gstin)}"></div><div class="f"><label>Contact person</label><input id="s-vc" value="${esc(v.contact)}"></div><div class="f"><label>Phone</label><input id="s-vp" value="${esc(v.phone)}"></div><div class="f"><label>Email</label><input id="s-ve" value="${esc(v.email)}"></div></div></div>
+  </div>
+  <div class="card"><h3>PO format &amp; data source</h3><div class="fgrid">
+    <div class="f"><label>PO number prefix</label><input id="s-pre" value="${esc(C.poPrefix)}"></div><div class="f"><label>Default GST %</label><input id="s-gst" type="number" value="${esc(C.defaultGst)}"></div><div class="f"><label>Payment days</label><input id="s-pd" type="number" value="${esc(C.payDays)}"></div><div class="f"><label>Example</label><input disabled value="${esc(C.poPrefix)}/${fyShort(fyOf(today()))}/001"></div>
+    <div class="f span4"><label>Google Sheet link (Business Control's order sheet)</label><input id="s-gs" value="${esc(C.sheetUrl)}" placeholder="https://docs.google.com/spreadsheets/d/…"></div>
+    <div class="f span2"><label>PO terms &amp; conditions</label><textarea id="s-terms" style="min-height:130px">${esc(C.terms)}</textarea></div>
+    <div class="f span2"><label>Receiving conditions (one per line, first = OK)</label><textarea id="s-cond" style="min-height:130px">${esc((C.conditions||[]).join("\n"))}</textarea></div>
+    <div class="f span4"><label>Rate list (optional) — one item per line: Item | SKU | Unit | Rate | GST %</label><textarea id="s-rates" style="min-height:110px;font-family:ui-monospace,monospace;font-size:12px" placeholder="Shampoo 30ml | KIM-SH30 | Nos | 6.50 | 18">${esc(C.rates)}</textarea><div class="hint" style="margin-top:4px">Used when the order sheet has no rate. Otherwise the last PO rate for the same item is used.</div></div>
+  </div></div>
+  <div class="card"><h3>Properties</h3><p>Ship-to details are printed on the PO. <b>Receiving users</b> (emails) can record receiving for that property and get its notifications.</p>
+    <div class="panel" style="box-shadow:none"><table class="set"><thead><tr><th>Property</th><th>Code</th><th style="min-width:220px">Ship-to address</th><th>GSTIN</th><th>Contact</th><th>Phone</th><th style="min-width:220px">Receiving users</th><th></th></tr></thead><tbody>
+    ${C.properties.map((p,i)=>`<tr><td><input data-sp="${i}" data-k="name" value="${esc(p.name)}"></td><td><input data-sp="${i}" data-k="code" value="${esc(p.code)}" style="width:76px"></td><td><textarea data-sp="${i}" data-k="addr">${esc(p.addr)}</textarea></td><td><input data-sp="${i}" data-k="gstin" value="${esc(p.gstin)}" style="width:150px"></td><td><input data-sp="${i}" data-k="contact" value="${esc(p.contact)}"></td><td><input data-sp="${i}" data-k="phone" value="${esc(p.phone)}" style="width:120px"></td><td><textarea data-sp="${i}" data-k="users">${esc(emails(p.users).join(", "))}</textarea></td><td><button class="iconbtn" data-delprop="${i}" title="Remove">✕</button></td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="actions" style="margin-top:10px"><button class="btn ghost sm" data-act="addProp">+ Add property</button></div></div>
+  <div class="actions" style="justify-content:flex-end;position:sticky;bottom:12px"><button class="btn primary" data-act="saveSettings">Save settings for everyone</button></div>`;
+}
+function readSettings(keepBlank){
+  const g=id=>$(id).value.trim();
+  const props=CFG.properties.map((p,i)=>{ const o={...p}; document.querySelectorAll(`[data-sp="${i}"]`).forEach(el=>{ o[el.dataset.k]=el.dataset.k==="users"?emails(el.value):el.value.trim(); }); return o; }).filter(p=>keepBlank||(p.name&&p.code));
+  return {...CFG, bc:emails(g("s-bc")), finance:emails(g("s-fin")), admins:[...new Set([MAIN_ADMIN,...emails(g("s-adm"))])],
+    buyer:{name:g("s-bn"),addr:g("s-ba"),gstin:g("s-bg"),phone:g("s-bp"),email:g("s-be")},
+    vendor:{name:g("s-vn"),addr:g("s-va"),gstin:g("s-vg"),contact:g("s-vc"),phone:g("s-vp"),email:g("s-ve")},
+    poPrefix:g("s-pre")||"MS/KIM", defaultGst:+g("s-gst")||0, payDays:+g("s-pd")||0, sheetUrl:g("s-gs"), terms:$("s-terms").value,
+    conditions:$("s-cond").value.split("\n").map(x=>x.trim()).filter(Boolean), rates:$("s-rates").value, properties:props};
+}
+
+/* =====================================================================
+   PO WORKSPACE (modal)
+   ===================================================================== */
+function openWS(id,tab,did){ const p=POS.find(x=>x.id===id); if(!p){ toast("PO not found",true); return; }
+  WS={id,tab:tab||defaultTab(p),did:did||null}; EDIT=null; FORM=null;
+  if(WS.tab==="rcv"&&did&&canRcv(p.prop)) startRcv(p,did);
+  renderWS(); $("scrim").classList.add("on"); }
+function defaultTab(p){ const s=st(p); return {po:"po",send:"po",vendor:"disp",part:"disp",rcv:"rcv",pay:"pay"}[s.key]||"po"; }
+function closeWS(force){ if(!force&&(EDIT||FORM)&&!confirm("Close without saving your changes?")) return; WS=null; EDIT=null; FORM=null; $("scrim").classList.remove("on"); render(); }
+function renderWS(){
+  if(!WS) return; const p=POS.find(x=>x.id===WS.id); if(!p){ closeWS(true); return; }
+  const s=st(p), o=orderOf(p.orderId);
+  const tabs=[["po","Purchase order"],["disp","Dispatch & invoices"],["rcv","Receiving",s.unrcv.length?s.unrcv.length:0],["pay","Payments"],["log","History"]];
+  let h=`<button class="x" data-act="closeWS">×</button>
+  <div class="mhead"><div class="t"><div class="eyebrow" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--indigo);font-weight:800">${esc(o.title||"")}</div><h3>${esc(propName(p.prop))} · ${esc(poNoOf(p)==="—"?"PO not created":poNoOf(p))}</h3>
+  <div class="lead">${pill(s)} <span class="hint">Next: ${esc(s.owner)}</span> ${s.openIssues.length?`<span class="chip red">${s.openIssues.length} short/damaged</span>`:""}</div></div>
+  <div style="min-width:320px;flex:1;max-width:460px">${trk(s.steps,true)}</div></div>
+  <div class="mtabs">${tabs.map(([k,l,n])=>`<button data-wt="${k}" class="${WS.tab===k?"on":""}">${l}${n?`<span class="badge">${n}</span>`:""}</button>`).join("")}</div>`;
+  if(WS.tab==="po") h+=wsPO(p,s);
+  else if(WS.tab==="disp") h+=wsDisp(p,s);
+  else if(WS.tab==="rcv") h+=wsRcv(p,s);
+  else if(WS.tab==="pay") h+=wsPay(p,s);
+  else h+=wsLog(p);
+  const m=$("modal"); const sc=m.scrollTop; m.innerHTML=h; m.scrollTop=sc;
+  const fr=m.querySelector("iframe.poframe"); if(fr) fr.srcdoc=poDoc(p,EDIT||p.po);
+}
+
+/* --- PO tab --- */
+function draftPO(p){
+  const pr=propBy(p.prop);
+  const base=p.po||{};
+  return { no: base.no||suggestNo(base.date||today()), date: base.date||today(), deliverBy: base.deliverBy||orderOf(p.orderId).need||"",
+    shipTo: base.shipTo || [pr.name?("Moustache "+pr.name):"",pr.addr,pr.gstin?("GSTIN: "+pr.gstin):"",pr.contact||pr.phone?("Contact: "+[pr.contact,pr.phone].filter(Boolean).join(", ")):""].filter(Boolean).join("\n"),
+    vendor: base.vendor || {...CFG.vendor}, buyer: base.buyer || {...CFG.buyer},
+    items: JSON.parse(JSON.stringify(base.items || fillRates(p.req||[]))), terms: base.terms ?? CFG.terms, notes: base.notes||"" };
+}
+function suggestNo(date){
+  const pre=`${CFG.poPrefix}/${fyShort(fyOf(date))}/`;
+  const n=Math.max(0,...POS.filter(p=>p.final&&p.po&&(p.po.no||"").startsWith(pre)).map(p=>parseInt(p.po.no.slice(pre.length))||0));
+  return pre+String(n+1).padStart(3,"0");
+}
+function wsPO(p,s){
+  if(EDIT) return poEditor(p);
+  if(!p.final){
+    if(!isFin()) return `<div class="banner info">Finance hasn't finalised the PO yet. This is what Business Control ordered.</div>`+reqTable(p);
+    return `<div class="banner info">${p.po?"A draft PO is saved.":"The PO hasn't been prepared yet."} Click <b>${p.po?"Continue editing":"Prepare PO"}</b> to fill it from the order, edit anything, preview it and download it.</div>
+      <div class="actions" style="margin-bottom:14px"><button class="btn primary" data-act="editPO">${p.po?"Continue editing":"Prepare PO"}</button>${p.po?`<button class="btn ghost" data-act="pdfPO">Preview / PDF</button>`:""}<span class="spacer"></span><button class="btn ghost" data-act="cancelPO" style="color:var(--red)">Cancel this PO</button></div>`+reqTable(p);
+  }
+  const sentBox = isFin()&&!p.sentAt&&!p.cancelled ? `<div class="sub-card" style="border-color:var(--indigo)"><h4>Send to Kimirica</h4><div class="meta">Download the PO, email it to the vendor${CFG.vendor.email?` (${esc(CFG.vendor.email)})`:""}, then mark it sent. The property gets the final PO to check deliveries against.</div>
+    <div class="actions"><div class="f"><label>Sent on</label><input type="date" id="sentDate" value="${today()}"></div><a class="btn ghost" style="text-decoration:none;align-self:flex-end" href="${esc(vendorMail(p))}">✉ Draft email to vendor</a><button class="btn primary" data-act="markSent" style="align-self:flex-end">Mark PO sent to vendor</button></div></div>` : "";
+  return `${sentBox}<div class="actions" style="margin-bottom:10px"><span class="hint">${p.sentAt?`Sent to vendor on <b>${fmtDate(p.sentDate||isoOf(p.sentAt))}</b> by ${esc(p.sentByName||p.sentBy||"")}`:`Finalised on ${fmtDate(isoOf(p.finalAt))}`}</span><span class="spacer"></span>
+    <button class="btn ghost sm" data-act="pdfPO">⬇ Download PDF</button><button class="btn ghost sm" data-act="xlsPO">⬇ Excel</button>
+    ${isFin()&&!s.D.length&&!p.cancelled?`<button class="btn ghost sm" data-act="unlockPO">Edit PO</button>`:""}${isFin()&&!s.D.length&&!p.cancelled?`<button class="btn ghost sm" data-act="cancelPO" style="color:var(--red)">Cancel PO</button>`:""}</div>
+    <iframe class="poframe" title="PO preview"></iframe>`;
+}
+function reqTable(p){ const its=fillRates(p.req||[]);
+  return `<div class="panel"><table><thead><tr><th>#</th><th>Item</th><th>SKU</th><th>Unit</th><th class="r">Qty ordered</th><th>Remark</th></tr></thead><tbody>${its.map((it,i)=>`<tr><td>${i+1}</td><td><b>${esc(it.item)}</b></td><td>${esc(it.sku)}</td><td>${esc(it.unit)}</td><td class="r">${qf(it.qty)}</td><td class="det small">${esc(it.remark)}</td></tr>`).join("")}</tbody></table></div>`; }
+function poEditor(p){
+  const E=EDIT, c=calc(E.items);
+  return `<div class="fgrid">
+    <div class="f"><label>PO number</label><input data-pe="no" value="${esc(E.no)}"></div>
+    <div class="f"><label>PO date</label><input type="date" data-pe="date" value="${esc(E.date)}"></div>
+    <div class="f"><label>Deliver by</label><input type="date" data-pe="deliverBy" value="${esc(E.deliverBy)}"></div>
+    <div class="f"><label>Vendor</label><input data-pv="name" value="${esc(E.vendor.name)}"></div>
+    <div class="f span2"><label>Ship to (property)</label><textarea data-pe="shipTo">${esc(E.shipTo)}</textarea></div>
+    <div class="f span2"><label>Note to vendor (optional)</label><textarea data-pe="notes">${esc(E.notes)}</textarea></div>
+  </div>
+  <div class="panel"><table class="it"><thead><tr><th>#</th><th style="min-width:200px">Item</th><th>SKU / code</th><th>Unit</th><th class="r">Qty</th><th class="r">Rate (₹)</th><th class="r">GST %</th><th class="r">Amount</th><th class="r">GST</th><th class="r">Total</th><th></th></tr></thead><tbody>
+  ${E.items.map((it,i)=>`<tr><td>${i+1}</td><td><input data-pi="${i}" data-pk="item" value="${esc(it.item)}"></td><td><input data-pi="${i}" data-pk="sku" value="${esc(it.sku)}" style="width:110px"></td><td><input data-pi="${i}" data-pk="unit" value="${esc(it.unit)}" style="width:70px"></td>
+    <td><input class="n" data-pi="${i}" data-pk="qty" type="number" step="any" value="${esc(it.qty)}"></td><td><input class="n ${+it.rate>0?"":"miss"}" data-pi="${i}" data-pk="rate" type="number" step="any" value="${esc(it.rate)}"></td><td><input class="n" style="width:62px" data-pi="${i}" data-pk="gst" type="number" step="any" value="${esc(it.gst)}"></td>
+    <td class="calc" id="ca${i}">${money2(c.lines[i].amt)}</td><td class="calc" id="ct${i}">${money2(c.lines[i].tax)}</td><td class="calc" id="cl${i}">${money2(c.lines[i].total)}</td><td><button class="del" data-delrow="${i}" title="Remove line">×</button></td></tr>`).join("")}
+  </tbody></table>
+  <div class="tot-box"><button class="btn ghost sm" data-act="addRow" style="margin-right:auto">+ Add line</button><span>Qty <b id="cQty">${qf(c.qty)}</b></span><span>Taxable <b id="cSub">${money2(c.sub)}</b></span><span>GST <b id="cTax">${money2(c.tax)}</b></span><span>PO total <b id="cTot" style="color:var(--indigo)">${money2(c.total)}</b></span></div></div>
+  <div class="f" style="margin-top:12px"><label>Terms &amp; conditions</label><textarea data-pe="terms" style="min-height:110px">${esc(E.terms)}</textarea></div>
+  <div class="actions" style="margin-top:14px;justify-content:flex-end"><span class="hint" id="rateWarn">${E.items.some(i=>!(+i.rate>0))?"Some lines have no rate.":""}</span><button class="btn ghost" data-act="discardPO">Discard changes</button><button class="btn ghost" data-act="pdfPO">Preview / PDF</button><button class="btn ghost" data-act="xlsPO">⬇ Excel</button><button class="btn ghost" data-act="saveDraft">Save draft</button><button class="btn primary" data-act="finalPO">Finalise PO</button></div>`;
+}
+function vendorMail(p){ const po=p.po||{}, c=calc(po.items||[]);
+  const body=`Dear ${CFG.vendor.contact||"Team"},\n\nPlease find attached our Purchase Order ${po.no} dated ${fmtDate(po.date)} for ${propName(p.prop)}.\n\nPO value: ${money2(c.total)} (incl. GST)\n${po.deliverBy?"Deliver by: "+fmtDate(po.deliverBy)+"\n":""}Ship to:\n${po.shipTo||""}\n\nKindly share the tax invoice with every dispatch and mention the PO number on it.\n\nRegards,\n${S.user.displayName||""}\n${CFG.buyer.name||""}`;
+  return `mailto:${CFG.vendor.email||""}?subject=${encodeURIComponent("Purchase Order "+po.no+" · "+propName(p.prop))}&body=${encodeURIComponent(body)}`; }
+function poDoc(p,po){
+  po=po||draftPO(p); const c=calc(po.items), v=po.vendor||CFG.vendor, b=po.buyer||CFG.buyer;
+  const draft=!p.final||EDIT;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(po.no||"PO")} - ${esc(propName(p.prop))}</title><style>
+  @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:"Plus Jakarta Sans",Arial,Helvetica,sans-serif;color:#10201B;font-size:11px;margin:16px;position:relative}
+  .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0E8A6B;padding-bottom:8px}.top h1{margin:0;font-size:22px;letter-spacing:.06em}.top .c{font-size:18px;font-weight:800;color:#0E8A6B}
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.meta div{background:#F2F5F3;border-radius:6px;padding:6px 8px}.meta span{display:block;font-size:9px;text-transform:uppercase;color:#5c6f68;letter-spacing:.06em;font-weight:700}.meta b{font-size:12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}.box{border:1px solid #cfd9d4;border-radius:6px;padding:7px 9px;white-space:pre-line;line-height:1.45}.box b.h{display:block;font-size:9px;text-transform:uppercase;color:#0E8A6B;margin-bottom:3px;letter-spacing:.08em}
+  table{width:100%;border-collapse:collapse}th,td{border:1px solid #cfd9d4;padding:5px 6px;vertical-align:top}th{background:#E2F3EC;font-size:9px;text-transform:uppercase;letter-spacing:.05em;text-align:left}td.r,th.r{text-align:right}tfoot td{font-weight:800;background:#F2F5F3}
+  .words{margin:8px 0;font-weight:700}.terms{white-space:pre-line;line-height:1.5;margin-top:10px;border-top:1px solid #cfd9d4;padding-top:8px}.terms b{display:block;font-size:9px;text-transform:uppercase;color:#0E8A6B;letter-spacing:.08em}
+  .sign{display:flex;justify-content:space-between;margin-top:46px}.sign div{border-top:1px solid #10201B;padding-top:4px;width:200px;text-align:center;font-weight:700}
+  .wm{position:fixed;top:40%;left:0;right:0;text-align:center;font-size:90px;font-weight:800;color:rgba(217,58,58,.08);transform:rotate(-24deg);pointer-events:none}
+  </style></head><body>${draft?`<div class="wm">DRAFT</div>`:""}
+  <div class="top"><div><div class="c">${esc(b.name||"")}</div><div style="white-space:pre-line">${esc(b.addr||"")}</div>${b.gstin?`<div>GSTIN: <b>${esc(b.gstin)}</b></div>`:""}${b.phone||b.email?`<div>${esc([b.phone,b.email].filter(Boolean).join(" · "))}</div>`:""}</div><h1>PURCHASE ORDER</h1></div>
+  <div class="meta"><div><span>PO number</span><b>${esc(po.no||"—")}</b></div><div><span>PO date</span><b>${fmtDate(po.date)}</b></div><div><span>Deliver by</span><b>${po.deliverBy?fmtDate(po.deliverBy):"—"}</b></div><div><span>Payment</span><b>${CFG.payDays?CFG.payDays+" days after receipt":"After receipt"}</b></div></div>
+  <div class="grid"><div class="box"><b class="h">Vendor</b><b>${esc(v.name||"")}</b>\n${esc(v.addr||"")}${v.gstin?`\nGSTIN: ${esc(v.gstin)}`:""}${v.contact||v.phone?`\n${esc([v.contact,v.phone].filter(Boolean).join(", "))}`:""}${v.email?`\n${esc(v.email)}`:""}</div>
+  <div class="box"><b class="h">Bill to</b><b>${esc(b.name||"")}</b>\n${esc(b.addr||"")}${b.gstin?`\nGSTIN: ${esc(b.gstin)}`:""}</div><div class="box"><b class="h">Ship to</b>${esc(po.shipTo||"")}</div></div>
+  <table><thead><tr><th>#</th><th>Item</th><th>SKU / code</th><th>Unit</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Taxable</th><th class="r">GST %</th><th class="r">GST</th><th class="r">Total</th></tr></thead><tbody>
+  ${po.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(it.item)}</td><td>${esc(it.sku||"")}</td><td>${esc(it.unit||"")}</td><td class="r">${qf(it.qty)}</td><td class="r">${money2(it.rate)}</td><td class="r">${money2(c.lines[i].amt)}</td><td class="r">${qf(it.gst)}%</td><td class="r">${money2(c.lines[i].tax)}</td><td class="r">${money2(c.lines[i].total)}</td></tr>`).join("")}
+  </tbody><tfoot><tr><td colspan="4">Total</td><td class="r">${qf(c.qty)}</td><td></td><td class="r">${money2(c.sub)}</td><td></td><td class="r">${money2(c.tax)}</td><td class="r">${money2(c.total)}</td></tr></tfoot></table>
+  <div class="words">Amount in words: ${inWords(r2(c.total))}</div>${po.notes?`<div class="box" style="margin-top:6px"><b class="h">Note</b>${esc(po.notes)}</div>`:""}
+  <div class="terms"><b>Terms &amp; conditions</b>${esc(po.terms||"")}</div>
+  <div class="sign"><div>Prepared by</div><div>Authorised signatory<br><span style="font-weight:600">${esc(b.name||"")}</span></div></div></body></html>`;
+}
+
+/* --- Dispatch tab --- */
+function wsDisp(p,s){
+  let h="";
+  if(!p.final) return `<div class="empty">Dispatches can be recorded once the PO is finalised and sent.</div>`;
+  h+=`<div class="panel" style="margin-bottom:14px"><table><thead><tr><th>#</th><th>Item</th><th>Unit</th><th class="r">PO qty</th><th class="r">Dispatched</th><th class="r">Still to come</th><th class="r">Received good</th></tr></thead><tbody>
+  ${s.items.map((it,i)=>`<tr><td>${i+1}</td><td><b>${esc(it.item)}</b></td><td>${esc(it.unit||"")}</td><td class="r">${qf(s.ord[i])}</td><td class="r">${qf(s.disp[i])}</td><td class="r" style="${s.ord[i]-s.disp[i]>0?"color:var(--amber);font-weight:800":""}">${s.closed?"closed":qf(Math.max(0,s.ord[i]-s.disp[i]))}</td><td class="r">${qf(s.good[i])}</td></tr>`).join("")}</tbody></table></div>`;
+  if(FORM&&FORM.type==="disp") h+=dispForm(p,s);
+  else if(isFin()&&p.sentAt&&!p.cancelled&&!s.dispFull) h+=`<div class="actions" style="margin-bottom:14px"><button class="btn primary" data-act="newDisp">+ Record a dispatch</button>${s.dispQ>0?`<button class="btn ghost" data-act="closePO">Close PO — rest won't come</button>`:""}</div>`;
+  else if(isFin()&&!p.sentAt) h+=`<div class="banner warn">Mark the PO as sent to the vendor first (Purchase order tab).</div>`;
+  if(isFin()&&s.closed) h+=`<div class="banner warn">Closed short on ${fmtDate(isoOf(p.closedAt))}${p.closeNote?": "+esc(p.closeNote):""}. <button class="lnk" data-act="reopenPO">Reopen</button></div>`;
+  h+=s.D.map((d,k)=>{ const paid=s.paid.has(d.id), r=d.rcv&&d.rcv.date;
+    return `<div class="sub-card"><h4>Dispatch ${k+1} · Invoice ${esc(d.invNo||"—")} ${r?`<span class="st-pill ok">Received ${fmtDate(d.rcv.date)}</span>`:`<span class="st-pill s-rcv">Awaiting receipt</span>`} ${paid?`<span class="st-pill ok">Paid</span>`:""}</h4>
+    <div class="kv"><div><span>Dispatched on</span><b>${fmtDate(d.date)}</b></div><div><span>Invoice date</span><b>${fmtDate(d.invDate)}</b></div><div><span>Invoice amount</span><b>${money2(d.invAmt)}</b></div><div><span>Transport / LR</span><b>${esc([d.transporter,d.lr].filter(Boolean).join(" · ")||"—")}</b></div></div>
+    <div class="det" style="max-width:none">${s.items.map((it,i)=>+(d.lines||[])[i]?`${esc(it.item)} × <b>${qf(d.lines[i])}</b>`:"").filter(Boolean).join(" · ")}</div>
+    ${d.note?`<div class="hint" style="margin-top:6px">${esc(d.note)}</div>`:""}
+    <div class="hint" style="margin-top:6px">Recorded by ${esc(d.name||d.by||"")} · ${fmtTime(d.at)} ${isFin()&&!r?` · <button class="lnk" data-deldisp="${esc(d.id)}" style="color:var(--red)">Delete</button>`:""}</div></div>`; }).join("");
+  return h;
+}
+function startDisp(p){ const s=st(p); FORM={type:"disp",date:today(),invNo:"",invDate:today(),invAmt:"",transporter:"",lr:"",note:"",lines:s.items.map((_,i)=>Math.max(0,s.ord[i]-s.disp[i])),auto:true}; }
+function dispForm(p,s){ const F=FORM; const est=dispValue(p,F.lines);
+  return `<div class="sub-card" style="border-color:var(--indigo)"><h4>Record a dispatch</h4><div class="meta">Enter what Kimirica sent in this lot, from its tax invoice. Quantities default to everything still to come.</div>
+  <div class="fgrid"><div class="f"><label>Dispatch date *</label><input type="date" data-ff="date" value="${esc(F.date)}"></div><div class="f"><label>Invoice no. *</label><input data-ff="invNo" value="${esc(F.invNo)}" class="${F.invNo?"":"miss"}"></div><div class="f"><label>Invoice date</label><input type="date" data-ff="invDate" value="${esc(F.invDate)}"></div><div class="f"><label>Invoice amount (₹) *</label><input type="number" step="any" data-ff="invAmt" value="${esc(F.invAmt)}" placeholder="${r2(est)}"><div class="hint" id="dispEst">At PO rates: ${money2(est)}</div></div>
+  <div class="f"><label>Transporter</label><input data-ff="transporter" value="${esc(F.transporter)}"></div><div class="f"><label>LR / AWB no.</label><input data-ff="lr" value="${esc(F.lr)}"></div><div class="f span2"><label>Note</label><input data-ff="note" value="${esc(F.note)}"></div></div>
+  <div class="panel"><table class="it"><thead><tr><th>Item</th><th>Unit</th><th class="r">PO qty</th><th class="r">Already sent</th><th class="r">This dispatch</th></tr></thead><tbody>
+  ${s.items.map((it,i)=>`<tr><td><b>${esc(it.item)}</b></td><td>${esc(it.unit||"")}</td><td class="r">${qf(s.ord[i])}</td><td class="r">${qf(s.disp[i])}</td><td class="r"><input class="n" type="number" step="any" min="0" data-fl="${i}" value="${esc(F.lines[i])}"></td></tr>`).join("")}</tbody></table></div>
+  <div class="actions" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" data-act="cancelForm">Cancel</button><button class="btn primary" data-act="saveDisp">Save dispatch &amp; notify property</button></div></div>`;
+}
+const dispValue=(p,lines)=>{ const its=itemsOf(p); return sum(its.map((it,i)=>(+lines[i]||0)*(+it.rate||0)*(1+(+it.gst||0)/100))); };
+
+/* --- Receiving tab --- */
+function startRcv(p,did){ const d=(p.dispatches||{})[did]; if(!d||(d.rcv&&d.rcv.date)) return; const its=itemsOf(p);
+  FORM={type:"rcv",did,date:"",lines:its.map(()=>({qty:"",dmg:"",cond:(CFG.conditions||["Good"])[0]||"Good",remark:""}))}; WS.did=did; }
+function wsRcv(p,s){
+  if(!s.D.length) return `<div class="empty">${p.sentAt?"No dispatch recorded yet. Finance records each dispatch from Kimirica's tax invoice; it then shows here to check.":"The PO hasn't been sent to Kimirica yet."}</div>`;
+  let h="";
+  if(FORM&&FORM.type==="rcv") return rcvForm(p,s);
+  s.D.forEach((d,k)=>{ const r=d.rcv&&d.rcv.date;
+    if(!r){ h+=`<div class="sub-card"><h4>Dispatch ${k+1} · Invoice ${esc(d.invNo||"—")} <span class="st-pill s-rcv">Awaiting receipt</span></h4><div class="meta">Dispatched ${fmtDate(d.date)} · ${qf(sum(d.lines||[]))} qty</div>
+      ${canRcv(p.prop)?`<button class="btn primary sm" data-rcvstart="${esc(d.id)}">Record receiving</button>`:`<span class="hint">Waiting for ${esc(propName(p.prop))} to confirm.</span>`}</div>`; return; }
+    const iss=s.issues.filter(x=>x.dId===d.id);
+    h+=`<div class="sub-card"><h4>Dispatch ${k+1} · Invoice ${esc(d.invNo||"—")} <span class="st-pill ok">Received ${fmtDate(d.rcv.date)}</span> ${iss.length?`<span class="chip red">${iss.length} short/damaged</span>`:`<span class="chip grn">All good</span>`}</h4>
+    <div class="meta">Submitted by ${esc(d.rcv.name||d.rcv.by)} · ${fmtTime(d.rcv.at)}</div>
+    <div class="panel" style="box-shadow:none"><table><thead><tr><th>Item</th><th class="r">Dispatched</th><th class="r">Received</th><th class="r">Damaged</th><th>Condition</th><th>Remark</th><th>Resolution</th></tr></thead><tbody>
+    ${s.items.map((it,i)=>{ const dq=+(d.lines||[])[i]||0, l=(d.rcv.lines||[])[i]||{}; if(!dq&&!+l.qty) return ""; const x=iss.find(y=>y.i===i);
+      return `<tr class="${x&&!x.resolved?"redrow":""}"><td><b>${esc(it.item)}</b></td><td class="r">${qf(dq)}</td><td class="r">${qf(l.qty)}${x&&x.short?`<div class="hint" style="color:var(--red)">short ${qf(x.short)}</div>`:""}</td><td class="r">${+l.dmg?qf(l.dmg):"—"}</td><td>${esc(l.cond||"Good")}</td><td class="det small">${esc(l.remark||"")}</td>
+      <td>${x?(x.res?`<span class="chip grn">Resolved</span><div class="hint">${esc(x.res.note||"")} · ${esc(x.res.name||"")}</div>`:(isFin()||isBC()?`<button class="btn ghost sm" data-resolve="${esc(p.id+"|"+d.id+"|"+i)}">Resolve</button>`:`<span class="chip red">Open</span>`)):""}</td></tr>`; }).join("")}</tbody></table></div></div>`; });
+  return h;
+}
+function rcvForm(p,s){ const F=FORM, d=s.D.find(x=>x.id===F.did); const conds=CFG.conditions&&CFG.conditions.length?CFG.conditions:["Good"];
+  return `<div class="sub-card" style="border-color:var(--indigo)"><h4>Receiving · Invoice ${esc(d.invNo||"—")} · dispatched ${fmtDate(d.date)}</h4>
+  <div class="meta">Check each item physically against the final PO. Enter the quantity you actually received and its condition. If some pieces are damaged, enter how many in <b>Damaged</b>.</div>
+  <div class="actions" style="margin-bottom:10px"><div class="f"><label>Receiving date *</label><input type="date" data-rf="date" value="${esc(F.date)}" max="${today()}" class="${F.date?"":"miss"}"></div><button class="btn ghost sm" data-act="fillRcv" style="align-self:flex-end">Fill all as dispatched</button><button class="btn ghost sm" data-act="pdfPO" style="align-self:flex-end">View final PO</button></div>
+  <div class="panel"><table class="it"><thead><tr><th>#</th><th>Item</th><th>Unit</th><th class="r">PO qty</th><th class="r">In this dispatch</th><th class="r">Received *</th><th class="r">Damaged</th><th>Condition</th><th>Remark</th></tr></thead><tbody>
+  ${s.items.map((it,i)=>{ const dq=+(d.lines||[])[i]||0; const l=F.lines[i];
+    return `<tr id="rr${i}" class="${rowBad(dq,l)?"bad":""}"><td>${i+1}</td><td><b>${esc(it.item)}</b><div class="hint">${esc(it.sku||"")}</div></td><td>${esc(it.unit||"")}</td><td class="r">${qf(s.ord[i])}</td><td class="r"><b>${qf(dq)}</b></td>
+    <td><input class="n ${l.qty===""?"miss":""}" type="number" step="any" min="0" data-rl="${i}" data-rk="qty" value="${esc(l.qty)}"></td><td><input class="n" style="width:66px" type="number" step="any" min="0" data-rl="${i}" data-rk="dmg" value="${esc(l.dmg)}"></td>
+    <td><select data-rl="${i}" data-rk="cond">${conds.map(c=>`<option ${l.cond===c?"selected":""}>${esc(c)}</option>`).join("")}</select></td><td><input data-rl="${i}" data-rk="remark" value="${esc(l.remark)}" style="min-width:140px"></td></tr>`; }).join("")}</tbody></table></div>
+  <div class="actions" style="margin-top:12px;justify-content:flex-end"><span class="hint" id="rcvSum"></span><button class="btn ghost" data-act="cancelForm">Cancel</button><button class="btn primary" data-act="saveRcv">Submit receiving</button></div></div>`;
+}
+const rowBad=(dq,l)=> l.qty!==""&&((+l.qty<dq)||(+l.dmg>0)||(l.cond&&l.cond!==((CFG.conditions||["Good"])[0]||"Good")));
+
+/* --- Payments tab --- */
+function wsPay(p,s){
+  if(!s.D.length) return `<div class="empty">No invoices yet. Payments are recorded against each dispatch's tax invoice after the property confirms receipt.</div>`;
+  let h=`<div class="panel" style="margin-bottom:14px"><table><thead><tr><th>Invoice</th><th>Dispatched</th><th>Receiving</th><th class="r">Invoice amt</th><th class="r">Short / damaged value</th><th>Payment</th></tr></thead><tbody>
+  ${s.D.map(d=>{ const iss=s.issues.filter(x=>x.dId===d.id); const pay=(p.payments||[]).find(x=>(x.inv||[]).includes(d.id));
+    return `<tr><td><b>${esc(d.invNo||"—")}</b><div class="hint">${fmtDate(d.invDate)}</div></td><td>${fmtDate(d.date)}</td><td>${d.rcv&&d.rcv.date?`<span class="st-pill ok">Received ${fmtDate(d.rcv.date)}</span>`:`<span class="st-pill s-rcv">Awaiting</span>`}</td><td class="r tnum">${money2(d.invAmt)}</td><td class="r tnum">${iss.length?`<span style="color:var(--red)">${money2(sum(iss.map(x=>x.value)))}</span>`:"—"}</td><td>${pay?`<span class="st-pill ok">Paid ${fmtDate(pay.date)}</span>`:`<span class="st-pill s-pay">Unpaid</span>`}</td></tr>`; }).join("")}</tbody></table></div>`;
+  if(FORM&&FORM.type==="pay") h+=payForm(p,s);
+  else if(isFin()&&s.unpaidRecv.length) h+=`<div class="actions" style="margin-bottom:14px"><button class="btn primary" data-act="newPay">+ Record payment</button></div>`;
+  else if(isFin()&&s.unpaid.length) h+=`<div class="banner warn">Payment opens once the property confirms receipt of the invoice's goods.</div>`;
+  h+=(p.payments||[]).map(x=>`<div class="sub-card"><h4>💸 ${money2(x.amount)} paid on ${fmtDate(x.date)}</h4><div class="kv"><div><span>Mode</span><b>${esc(x.mode||"—")}</b></div><div><span>Reference / UTR</span><b>${esc(x.ref||"—")}</b></div><div><span>Invoices</span><b>${esc((x.inv||[]).map(id=>((p.dispatches||{})[id]||{}).invNo||"?").join(", "))}</b></div><div><span>Recorded by</span><b>${esc(x.name||x.by)}</b></div></div>${x.note?`<div class="hint">${esc(x.note)}</div>`:""}${isFin()?`<button class="lnk" data-delpay="${esc(x.id)}" style="color:var(--red)">Delete payment</button>`:""}</div>`).join("");
+  return h;
+}
+function startPay(p){ const s=st(p); const inv=s.unpaidRecv.map(d=>d.id); FORM={type:"pay",inv,date:today(),mode:"NEFT",ref:"",note:"",amount:""}; }
+function payForm(p,s){ const F=FORM; const sel=s.D.filter(d=>F.inv.includes(d.id)); const invAmt=sum(sel.map(d=>+d.invAmt||0)); const ded=sum(s.issues.filter(x=>F.inv.includes(x.dId)&&!x.resolved).map(x=>x.value));
+  return `<div class="sub-card" style="border-color:var(--indigo)"><h4>Record payment</h4><div class="meta">Choose the invoice(s) this payment covers. Business Control is notified.</div>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px">${s.unpaidRecv.map(d=>`<label style="display:flex;gap:7px;align-items:center;font-weight:700"><input type="checkbox" data-pinv="${esc(d.id)}" ${F.inv.includes(d.id)?"checked":""}> Invoice ${esc(d.invNo||"—")} · ${money2(d.invAmt)}</label>`).join("")}</div>
+  <div class="fgrid"><div class="f"><label>Payment date *</label><input type="date" data-pf="date" value="${esc(F.date)}" max="${today()}"></div><div class="f"><label>Amount paid (₹) *</label><input type="number" step="any" data-pf="amount" value="${esc(F.amount)}" placeholder="${r2(invAmt-ded)}"><div class="hint">Invoices ${money2(invAmt)}${ded?` · short/damaged ${money2(ded)} · suggested ${money2(invAmt-ded)}`:""}</div></div>
+  <div class="f"><label>Mode</label><select data-pf="mode">${["NEFT","RTGS","IMPS","UPI","Cheque","Other"].map(m=>`<option ${F.mode===m?"selected":""}>${m}</option>`).join("")}</select></div><div class="f"><label>Reference / UTR</label><input data-pf="ref" value="${esc(F.ref)}"></div><div class="f span4"><label>Note</label><input data-pf="note" value="${esc(F.note)}" placeholder="e.g. ₹450 deducted for 6 leaking bottles"></div></div>
+  <div class="actions" style="justify-content:flex-end"><button class="btn ghost" data-act="cancelForm">Cancel</button><button class="btn primary" data-act="savePay">Save payment &amp; notify Business Control</button></div></div>`;
+}
+function wsLog(p){ const L=(p.log||[]).slice().sort((a,b)=>b.at-a.at);
+  return `<div class="panel">${L.map(x=>`<div class="note-card"><div class="ic">•</div><div class="bd"><div class="tt" style="font-weight:700">${esc(x.t)}</div><div class="tm">${fmtTime(x.at)} · ${esc(x.name||x.by)}</div></div></div>`).join("")||`<div class="empty">No history yet.</div>`}</div>`; }
+
+/* =====================================================================
+   ACTIONS
+   ===================================================================== */
+async function handleFile(file){
+  try{ const X=await needXLSX(); const buf=await file.arrayBuffer(); const wb=X.read(buf,{type:"array"});
+    const P=readWorkbook(wb,"Upload: "+file.name); keepTitle(P); PARSED=P; render(); toast(`Read ${P.sheets.filter(s=>s.items.length).length} property sheet(s)`);
+  }catch(e){ console.error(e); toast("Could not read that file: "+e.message,true); }
+}
+function keepTitle(P){ P.title=($("ordTitle")||{}).value||""; P.need=($("ordNeed")||{}).value||""; }
+async function fetchSheet(){
+  const url=$("gsUrl").value.trim(); if(!url){ toast("Paste the Google Sheet link first",true); return; }
+  toast("Fetching the Google Sheet…");
+  try{ const tok=await DATA.idToken(); const r=await fetch(SHEET_API,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({url})});
+    const j=await r.json().catch(()=>({error:"The sheet reader isn't set up on the site yet ("+r.status+")"}));
+    if(!r.ok||!j.b64) throw new Error(j.error||("HTTP "+r.status));
+    const X=await needXLSX(); const wb=X.read(j.b64,{type:"base64"});
+    const P=readWorkbook(wb,"Google Sheet"+(j.title?": "+j.title:"")); keepTitle(P); P.url=url; PARSED=P; render(); toast(`Read ${P.sheets.filter(s=>s.items.length).length} property sheet(s)`);
+    if(isAdmin()&&url!==CFG.sheetUrl) DATA.merge(C_CFG,"settings",{sheetUrl:url}).catch(()=>{});
+  }catch(e){ console.error(e); toast("Couldn't fetch: "+e.message+". You can download it as .xlsx and upload instead.",true); }
+}
+async function submitOrder(){
+  const P=PARSED; const ok=P.sheets.filter(s=>s.on&&s.items.length);
+  if(ok.some(s=>!s.prop)){ toast("Choose the property for every included sheet",true); return; }
+  const title=$("ordTitle").value.trim()||"Kimirica order"; const need=$("ordNeed").value;
+  const byProp={}; ok.forEach(s=>{ (byProp[s.prop]=byProp[s.prop]||[]).push(...s.items); });
+  if(!confirm(`Submit "${title}" for ${Object.keys(byProp).length} properties to Finance?`)) return;
+  const oid=DATA.newId(C_ORD), now=Date.now(), ops=[];
+  ops.push([C_ORD,oid,{title,need,src:P.src,url:P.url||"",submittedAt:now,by:me(),byName:S.user.displayName||me(),props:Object.keys(byProp)}]);
+  Object.entries(byProp).forEach(([code,items])=>{ const id=oid+"_"+code;
+    ops.push([C_PO,id,{orderId:oid,prop:code,createdAt:now,req:items.map(it=>({item:it.item,sku:it.sku||"",unit:it.unit||"",qty:+it.qty,rate:it.rate||null,gst:it.gst??null,remark:it.remark||""})),
+      final:false,log:union({at:now,by:me(),name:S.user.displayName||me(),t:`Order submitted by Business Control (${items.length} lines)`})}]); });
+  try{ await DATA.batch(ops);
+    await notify(["finance"],"order",`New Kimirica order · ${title}`,`${S.user.displayName||me()} submitted an order for ${Object.keys(byProp).length} properties:\n${Object.entries(byProp).map(([c,it])=>`• ${propName(c)} — ${it.length} items`).join("\n")}\n\nPlease prepare the POs.`,null);
+    PARSED=null; S.order=oid; S.tab="summary"; render(); toast("Order submitted. Finance has been notified.");
+  }catch(e){ console.error(e); toast("Save failed: "+(e.code||e.message),true); }
+}
+function readEditor(){ document.querySelectorAll("[data-pe]").forEach(el=>EDIT[el.dataset.pe]=el.value); document.querySelectorAll("[data-pv]").forEach(el=>EDIT.vendor[el.dataset.pv]=el.value); }
+function recalcEditor(){ const c=calc(EDIT.items); c.lines.forEach((l,i)=>{ const a=$("ca"+i),t=$("ct"+i),z=$("cl"+i); if(a){ a.textContent=money2(l.amt); t.textContent=money2(l.tax); z.textContent=money2(l.total); } });
+  $("cQty").textContent=qf(c.qty); $("cSub").textContent=money2(c.sub); $("cTax").textContent=money2(c.tax); $("cTot").textContent=money2(c.total);
+  $("rateWarn").textContent=EDIT.items.some(i=>!(+i.rate>0))?"Some lines have no rate.":""; }
+function cleanPO(E){ return {...E, items:E.items.filter(i=>(""+i.item).trim()&&+i.qty>0).map(i=>({item:(""+i.item).trim(),sku:(""+(i.sku||"")).trim(),unit:(""+(i.unit||"")).trim(),qty:+i.qty,rate:r2(i.rate),gst:+i.gst||0,remark:i.remark||""}))}; }
+async function savePO(final){
+  readEditor(); const p=POS.find(x=>x.id===WS.id); const po=cleanPO(EDIT);
+  if(!po.items.length){ toast("The PO has no lines with a quantity",true); return; }
+  if(final){
+    if(!po.no.trim()){ toast("Enter a PO number",true); return; }
+    if(POS.some(x=>x.id!==p.id&&x.final&&x.po&&x.po.no===po.no.trim())){ toast("That PO number is already used. Change it.",true); return; }
+    if(po.items.some(i=>!(i.rate>0))&&!confirm("Some lines have no rate. Finalise anyway?")) return;
+    if(!confirm(`Finalise PO ${po.no} for ${propName(p.prop)} · ${money2(calc(po.items).total)}?`)) return;
+  }
+  po.no=po.no.trim();
+  try{ await DATA.merge(C_PO,p.id,{po,final:!!final,...(final?{finalAt:Date.now(),finalBy:me()}:{}),...logE(final?`PO ${po.no} finalised · ${money2(calc(po.items).total)}`:"PO draft saved")});
+    if(final) await notify(["bc"],"po",`PO ready · ${propName(p.prop)} · ${po.no}`,`Finance finalised PO ${po.no} (${money2(calc(po.items).total)}). It will now be sent to Kimirica.`,p);
+    EDIT=null; toast(final?"PO finalised. Download it and send it to Kimirica.":"Draft saved"); renderWS(); scheduleRender();
+  }catch(e){ console.error(e); toast("Save failed: "+(e.code||e.message),true); }
+}
+function printPO(){ const p=POS.find(x=>x.id===WS.id); if(EDIT) readEditor(); const po=EDIT?cleanPO(EDIT):(p.po||draftPO(p));
+  const w=window.open("","_blank"); if(!w){ toast("Allow pop-ups for this site to download the PDF",true); return; }
+  w.document.open(); w.document.write(poDoc(p,po).replace("</body>",`<script>setTimeout(()=>print(),400)<\/script></body>`)); w.document.close(); }
+async function xlsPO(){ const p=POS.find(x=>x.id===WS.id); if(EDIT) readEditor(); const po=EDIT?cleanPO(EDIT):(p.po||draftPO(p)); const X=await needXLSX(); const c=calc(po.items);
+  const aoa=[["PURCHASE ORDER"],[],["PO number",po.no],["PO date",fmtDate(po.date)],["Deliver by",po.deliverBy?fmtDate(po.deliverBy):""],["Vendor",(po.vendor||CFG.vendor).name],["Bill to",(po.buyer||CFG.buyer).name],["Ship to",po.shipTo],[],
+    ["#","Item","SKU / code","Unit","Qty","Rate","Taxable","GST %","GST","Total"],
+    ...po.items.map((it,i)=>[i+1,it.item,it.sku,it.unit,+it.qty,+it.rate,r2(c.lines[i].amt),+it.gst,r2(c.lines[i].tax),r2(c.lines[i].total)]),
+    ["","Total","","",c.qty,"",r2(c.sub),"",r2(c.tax),r2(c.total)],[],["Amount in words",inWords(r2(c.total))],[],["Terms"],...(po.terms||"").split("\n").map(t=>[t])];
+  const ws=X.utils.aoa_to_sheet(aoa); ws["!cols"]=[{wch:12},{wch:36},{wch:14},{wch:8},{wch:8},{wch:10},{wch:12},{wch:7},{wch:11},{wch:12}];
+  const wb=X.utils.book_new(); X.utils.book_append_sheet(wb,ws,"PO"); X.writeFile(wb,`PO ${(po.no||"draft").replace(/[\/\\:*?"<>|]/g,"-")} ${propName(p.prop)}.xlsx`); }
+async function xlsSummary(){ const X=await needXLSX(); const rows=filtered();
+  const a=rows.map(({p,s,o})=>({Order:o.title||"",Submitted:o.submittedAt?isoOf(o.submittedAt):"",Property:propName(p.prop),"PO no":poNoOf(p),"PO date":p.final?p.po.date:"",Status:s.label,"PO value":r2(s.value),"Ordered qty":s.ordQ,"Dispatched qty":s.dispQ,"Received qty":s.rcvQ,"Short/damaged open":s.openIssues.length,"Invoiced":r2(s.invTotal),"Paid":r2(s.paidAmt),"Payment due":r2(s.dueAmt)}));
+  const b=rows.flatMap(({p,s})=>s.items.map((it,i)=>({Property:propName(p.prop),"PO no":poNoOf(p),Item:it.item,SKU:it.sku||"",Unit:it.unit||"",Ordered:s.ord[i],Dispatched:s.disp[i],Received:s.rcv[i],"Received good":s.good[i],Rate:+it.rate||0})));
+  const c=rows.flatMap(({s})=>s.issues).map(x=>({Property:propName(x.prop),"PO no":poNoOf(POS.find(p=>p.id===x.poId)),Invoice:x.inv,Item:x.item,Dispatched:x.dq,Received:x.rq,Damaged:x.dm,Condition:x.cond,Remark:x.remark,"Received on":x.date,Value:r2(x.value),Resolved:x.resolved?"Yes":"No"}));
+  const wb=X.utils.book_new(); X.utils.book_append_sheet(wb,X.utils.json_to_sheet(a.length?a:[{}]),"POs"); X.utils.book_append_sheet(wb,X.utils.json_to_sheet(b.length?b:[{}]),"Items"); X.utils.book_append_sheet(wb,X.utils.json_to_sheet(c.length?c:[{}]),"Short-damaged");
+  X.writeFile(wb,`Kimirica orders ${today()}.xlsx`); }
+
+async function act(name,el){
+  const p=WS?POS.find(x=>x.id===WS.id):null;
+  switch(name){
+  case "signin": try{ await DATA.signIn(); }catch(e){ toast("Sign-in failed: "+(e.code||e.message),true); } break;
+  case "signout": await DATA.signOut(); break;
+  case "closeWS": closeWS(); break;
+  case "fetchSheet": fetchSheet(); break;
+  case "clearParsed": PARSED=null; render(); break;
+  case "submitOrder": submitOrder(); break;
+  case "editPO": EDIT=draftPO(p); renderWS(); break;
+  case "unlockPO": if(!confirm("Unlock this PO to edit it? It goes back to draft until you finalise it again.")) return; await DATA.merge(C_PO,p.id,{final:false,sentAt:DEL,sentDate:DEL,...logE("PO unlocked for editing")}); EDIT=draftPO({...p,final:false}); renderWS(); break;
+  case "discardPO": EDIT=null; renderWS(); break;
+  case "addRow": readEditor(); EDIT.items.push({item:"",sku:"",unit:"",qty:1,rate:0,gst:+CFG.defaultGst||0,remark:""}); renderWS(); break;
+  case "saveDraft": savePO(false); break;
+  case "finalPO": savePO(true); break;
+  case "pdfPO": printPO(); break;
+  case "xlsPO": xlsPO(); break;
+  case "xlsSummary": xlsSummary(); break;
+  case "cancelPO": { const why=prompt("Reason for cancelling this PO?"); if(why==null) return; await DATA.merge(C_PO,p.id,{cancelled:true,cancelNote:why,...logE("PO cancelled: "+why)}); await notify(["bc"],"po",`PO cancelled · ${propName(p.prop)}`,`Finance cancelled the PO for ${propName(p.prop)}. Reason: ${why}`,p); toast("PO cancelled"); break; }
+  case "markSent": { const d=$("sentDate").value||today(); await DATA.merge(C_PO,p.id,{sentAt:Date.now(),sentDate:d,sentBy:me(),sentByName:S.user.displayName||me(),...logE(`PO sent to vendor on ${fmtDate(d)}`)});
+    await notify(["bc","prop:"+p.prop],"sent",`PO sent to Kimirica · ${propName(p.prop)} · ${p.po.no}`,`Finance sent PO ${p.po.no} to Kimirica on ${fmtDate(d)}.\n${propName(p.prop)}: the final PO is on the dashboard — use it to check the delivery when it arrives.`,p); toast("Marked as sent. Business Control and the property have been notified."); break; }
+  case "newDisp": startDisp(p); renderWS(); break;
+  case "cancelForm": FORM=null; renderWS(); break;
+  case "saveDisp": { const F=FORM; const lines=F.lines.map(x=>Math.max(0,+x||0));
+    if(!F.date||!F.invNo.trim()||!(+F.invAmt>0)){ toast("Fill dispatch date, invoice no. and invoice amount",true); return; }
+    if(!sum(lines)){ toast("Enter the quantity dispatched for at least one item",true); return; }
+    const s=st(p); const over=s.items.map((it,i)=>lines[i]>s.ord[i]-s.disp[i]?it.item:null).filter(Boolean);
+    if(over.length&&!confirm("More than the PO quantity for: "+over.join(", ")+". Save anyway?")) return;
+    const id="d"+Date.now().toString(36);
+    await DATA.merge(C_PO,p.id,{dispatches:{[id]:{date:F.date,invNo:F.invNo.trim(),invDate:F.invDate,invAmt:r2(F.invAmt),transporter:F.transporter,lr:F.lr,note:F.note,lines,at:Date.now(),by:me(),name:S.user.displayName||me()}},...logE(`Dispatch recorded · invoice ${F.invNo} · ${money2(F.invAmt)} · ${qf(sum(lines))} qty`)});
+    const its=itemsOf(p);
+    await notify(["prop:"+p.prop,"bc"],"disp",`Dispatched · ${propName(p.prop)} · invoice ${F.invNo}`,`Kimirica dispatched ${qf(sum(lines))} qty against PO ${p.po.no} on ${fmtDate(F.date)}${F.transporter||F.lr?` (${[F.transporter,F.lr].filter(Boolean).join(", ")})`:""}.\n${its.map((it,i)=>lines[i]?`• ${it.item} × ${qf(lines[i])}`:"").filter(Boolean).join("\n")}\n\n${propName(p.prop)}: when it arrives, open Receiving and enter what you received.`,p);
+    FORM=null; toast("Dispatch saved. The property has been notified."); renderWS(); break; }
+  case "closePO": { const why=prompt("Why is the remaining quantity not coming? (e.g. vendor out of stock)"); if(why==null) return; await DATA.merge(C_PO,p.id,{closedAt:Date.now(),closeNote:why,...logE("PO closed short: "+why)}); await notify(["bc","prop:"+p.prop],"po",`PO closed short · ${propName(p.prop)} · ${p.po.no}`,`Finance closed PO ${p.po.no}; the remaining quantity will not be supplied. Reason: ${why}`,p); break; }
+  case "reopenPO": await DATA.merge(C_PO,p.id,{closedAt:DEL,closeNote:DEL,...logE("PO reopened")}); break;
+  case "fillRcv": { const s=st(p), d=s.D.find(x=>x.id===FORM.did); FORM.lines.forEach((l,i)=>{ if(l.qty==="") l.qty=+(d.lines||[])[i]||0; }); renderWS(); break; }
+  case "saveRcv": saveRcv(p); break;
+  case "newPay": startPay(p); renderWS(); break;
+  case "savePay": { const F=FORM; if(!F.inv.length){ toast("Choose at least one invoice",true); return; } if(!F.date||!(+F.amount>0)){ toast("Enter the payment date and amount",true); return; }
+    const s=st(p); const invs=s.D.filter(d=>F.inv.includes(d.id)); const pay={id:"p"+Date.now().toString(36),date:F.date,amount:r2(F.amount),mode:F.mode,ref:F.ref.trim(),note:F.note.trim(),inv:F.inv,at:Date.now(),by:me(),name:S.user.displayName||me()};
+    await DATA.merge(C_PO,p.id,{payments:[...(p.payments||[]),pay],...logE(`Payment ${money2(pay.amount)} on ${fmtDate(pay.date)} · ${pay.mode} ${pay.ref}`)});
+    await notify(["bc"],"pay",`Payment made · ${propName(p.prop)} · ${p.po.no}`,`Finance paid Kimirica ${money2(pay.amount)} on ${fmtDate(pay.date)} (${pay.mode}${pay.ref?", ref "+pay.ref:""}) for invoice(s) ${invs.map(d=>d.invNo).join(", ")} of PO ${p.po.no}.${pay.note?"\nNote: "+pay.note:""}`,p);
+    FORM=null; toast("Payment saved. Business Control has been notified."); renderWS(); break; }
+  case "readAll": { const ids=unread().map(n=>n.id); await Promise.all(ids.map(id=>DATA.merge(C_NOTE,id,{read:{[ekey(me())]:true}}))); break; }
+  case "saveSettings": { const c=readSettings(); try{ await DATA.merge(C_CFG,"settings",{...c,properties:c.properties,admins:c.admins,bc:c.bc,finance:c.finance,conditions:c.conditions,updatedAt:Date.now(),updatedBy:me()}); toast("Settings saved for everyone"); }catch(e){ toast("Save failed: "+(e.code||e.message),true); } break; }
+  case "addProp": CFG={...readSettings(true)}; CFG.properties.push({name:"",code:"",addr:"",gstin:"",contact:"",phone:"",users:[]}); render(); break;
+  }
+}
+async function saveRcv(p){
+  const F=FORM, s=st(p), d=s.D.find(x=>x.id===F.did);
+  if(!F.date){ toast("Enter the receiving date",true); return; }
+  if(F.date>today()){ toast("Receiving date can't be in the future",true); return; }
+  if(F.date<d.date){ if(!confirm("Receiving date is before the dispatch date. Continue?")) return; }
+  const miss=s.items.map((it,i)=>(+(d.lines||[])[i]||0)>0&&F.lines[i].qty===""?it.item:null).filter(Boolean);
+  if(miss.length){ toast("Enter the received qty for: "+miss.slice(0,3).join(", ")+(miss.length>3?"…":""),true); return; }
+  const lines=F.lines.map(l=>({qty:+l.qty||0,dmg:Math.min(+l.dmg||0,+l.qty||0),cond:l.cond,remark:(l.remark||"").trim()}));
+  const ok0=(CFG.conditions||["Good"])[0]||"Good";
+  const probs=s.items.map((it,i)=>{ const dq=+(d.lines||[])[i]||0, l=lines[i]; const short=Math.max(0,dq-l.qty); if(!(short>0||l.dmg>0||(l.cond!==ok0&&(dq||l.qty)))) return null;
+    return `• ${it.item}: dispatched ${qf(dq)}, received ${qf(l.qty)}${short?` (SHORT ${qf(short)})`:""}${l.dmg?`, damaged ${qf(l.dmg)}`:""}${l.cond!==ok0?` · ${l.cond}`:""}${l.remark?` · ${l.remark}`:""}`; }).filter(Boolean);
+  if(!confirm(`Submit receiving for invoice ${d.invNo} dated ${fmtDate(F.date)}?${probs.length?`\n\n${probs.length} item(s) short or damaged — Finance and Business Control will be alerted.`:"\n\nEverything received in full."}`)) return;
+  const linesStore=lines.map(l=>({...l,cond:l.cond===ok0?"Good":l.cond}));
+  try{ await DATA.merge(C_PO,p.id,{dispatches:{[d.id]:{rcv:{date:F.date,lines:linesStore,at:Date.now(),by:me(),name:S.user.displayName||me()}}},...logE(`Received on ${fmtDate(F.date)} · invoice ${d.invNo}${probs.length?` · ${probs.length} short/damaged`:" · all good"}`)});
+    const after=st({...p,dispatches:{...p.dispatches,[d.id]:{...d,rcv:{date:F.date,lines:linesStore}}}});
+    const pend=after.items.map((it,i)=>{ const x=after.ord[i]-after.good[i]; return x>0&&!after.closed?`• ${it.item}: ${qf(x)} still to come`:null; }).filter(Boolean);
+    if(probs.length) await notify(["finance","bc"],"short",`Short / damaged · ${propName(p.prop)} · invoice ${d.invNo}`,`${propName(p.prop)} received PO ${p.po.no} (invoice ${d.invNo}) on ${fmtDate(F.date)} with problems:\n${probs.join("\n")}${pend.length?`\n\nAgainst the full PO:\n${pend.join("\n")}`:""}`,p);
+    else await notify(["finance","bc"],"rcv",`Received in full · ${propName(p.prop)} · invoice ${d.invNo}`,`${propName(p.prop)} confirmed receipt of invoice ${d.invNo} (PO ${p.po.no}) on ${fmtDate(F.date)}. Everything matched.${pend.length?`\n\nStill to come against the PO:\n${pend.join("\n")}`:""}\n\nFinance can now release payment.`,p);
+    FORM=null; toast(probs.length?"Submitted. Short/damaged items sent to Finance and Business Control.":"Submitted. Finance has been notified."); renderWS(); scheduleRender();
+  }catch(e){ console.error(e); toast("Save failed: "+(e.code||e.message),true); }
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("button,a,[data-open],[data-prop],[data-stage],tr,label,input"); if(!t) return;
+  if(t.id==="skipIntro"){ endIntro(); return; }
+  if(t.id==="replayIntro"){ playIntro(); return; }
+  if(t.dataset.tab){ if(S.ok){ S.tab=t.dataset.tab; window.scrollTo(0,0); render(); } return; }
+  if(t.dataset.act){ e.preventDefault(); act(t.dataset.act,t); return; }
+  if(t.dataset.wt){ if((EDIT||FORM)&&!confirm("Leave without saving your changes?")) return; EDIT=null; FORM=null; WS.tab=t.dataset.wt; renderWS(); return; }
+  if(t.dataset.open){ if(t.dataset.note){ DATA.merge(C_NOTE,t.dataset.note,{read:{[ekey(me())]:true}}); } openWS(t.dataset.open,t.dataset.wtab,t.dataset.did); return; }
+  if(t.dataset.stage!==undefined){ S.stage=t.dataset.stage; S.tab="summary"; render(); return; }
+  if(t.dataset.prop){ S.prop=t.dataset.prop; render(); window.scrollTo(0,0); return; }
+  if(t.dataset.nf){ S.noteFilter=t.dataset.nf; render(); return; }
+  if(t.dataset.read){ DATA.merge(C_NOTE,t.dataset.read,{read:{[ekey(me())]:true}}); return; }
+  if(t.dataset.showorder){ S.order=t.dataset.showorder; S.stage="__all"; S.tab="summary"; render(); return; }
+  if(t.dataset.delorder){ if(!confirm("Delete this order and its (unfinalised) POs?")) return; const id=t.dataset.delorder; await Promise.all(POS.filter(p=>p.orderId===id).map(p=>DATA.del(C_PO,p.id))); await DATA.del(C_ORD,id); toast("Order deleted"); return; }
+  if(t.dataset.pitems){ const s=PARSED.sheets[+t.dataset.pitems]; alert(s.sheet+"\n\n"+fillRates(s.items).map(i=>`${i.item}${i.unit?" ("+i.unit+")":""} × ${qf(i.qty)}${i.rate?" @ ₹"+i.rate:""}`).join("\n")); return; }
+  if(t.dataset.delrow){ readEditor(); EDIT.items.splice(+t.dataset.delrow,1); renderWS(); return; }
+  if(t.dataset.rcvstart){ const p=POS.find(x=>x.id===WS.id); startRcv(p,t.dataset.rcvstart); renderWS(); return; }
+  if(t.dataset.deldisp){ if(!confirm("Delete this dispatch?")) return; const p=POS.find(x=>x.id===WS.id); const d=p.dispatches[t.dataset.deldisp]; await DATA.merge(C_PO,p.id,{dispatches:{[t.dataset.deldisp]:DEL},...logE("Dispatch deleted · invoice "+(d.invNo||""))}); return; }
+  if(t.dataset.delpay){ if(!confirm("Delete this payment record?")) return; const p=POS.find(x=>x.id===WS.id); await DATA.merge(C_PO,p.id,{payments:(p.payments||[]).filter(x=>x.id!==t.dataset.delpay),...logE("Payment record deleted")}); return; }
+  if(t.dataset.resolve){ const [pid,did,i]=t.dataset.resolve.split("|"); const note=prompt("How was it resolved? (e.g. replaced in next dispatch, credit note CN-12, deducted from payment)"); if(note==null) return;
+    const p=POS.find(x=>x.id===pid); await DATA.merge(C_PO,pid,{dispatches:{[did]:{res:{[i]:{note,by:me(),name:S.user.displayName||me(),at:Date.now()}}}},...logE(`Short/damaged resolved · ${itemsOf(p)[+i].item}: ${note}`)});
+    await notify(["finance","bc","prop:"+p.prop],"res",`Resolved · ${propName(p.prop)} · ${itemsOf(p)[+i].item}`,`${S.user.displayName||me()} marked the short/damaged ${itemsOf(p)[+i].item} on PO ${poNoOf(p)} as resolved: ${note}`,p); toast("Marked resolved"); return; }
+  if(t.dataset.delprop){ CFG={...readSettings(true)}; CFG.properties.splice(+t.dataset.delprop,1); render(); return; }
+});
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.pi!==undefined&&EDIT){ const it=EDIT.items[+t.dataset.pi]; it[t.dataset.pk]=["qty","rate","gst"].includes(t.dataset.pk)?t.value:t.value; if(["qty","rate","gst"].includes(t.dataset.pk)){ t.classList.toggle("miss",t.dataset.pk==="rate"&&!(+t.value>0)); recalcEditor(); } return; }
+  if(t.dataset.ff&&FORM){ FORM[t.dataset.ff]=t.value; t.classList.toggle("miss",t.dataset.ff==="invNo"&&!t.value); return; }
+  if(t.dataset.fl!==undefined&&FORM){ FORM.lines[+t.dataset.fl]=t.value; const p=POS.find(x=>x.id===WS.id), el=$("dispEst"); if(el) el.textContent="At PO rates: "+money2(dispValue(p,FORM.lines)); return; }
+  if(t.dataset.rf&&FORM){ FORM[t.dataset.rf]=t.value; t.classList.toggle("miss",!t.value); return; }
+  if(t.dataset.rl!==undefined&&FORM){ const i=+t.dataset.rl, l=FORM.lines[i]; l[t.dataset.rk]=t.value; if(t.dataset.rk==="qty") t.classList.toggle("miss",t.value==="");
+    const p=POS.find(x=>x.id===WS.id), d=st(p).D.find(x=>x.id===FORM.did); const row=$("rr"+i); if(row) row.classList.toggle("bad",rowBad(+(d.lines||[])[i]||0,l)); return; }
+  if(t.dataset.pf&&FORM){ FORM[t.dataset.pf]=t.value; return; }
+  if(t.dataset.f==="q"){ S.q=t.value; clearTimeout(window.__qT); window.__qT=setTimeout(()=>{ render(); const el=document.querySelector('[data-f="q"]'); if(el){ el.focus(); el.setSelectionRange(el.value.length,el.value.length); } },250); }
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.f&&t.dataset.f!=="q"){ S[t.dataset.f]=t.value; render(); return; }
+  if(t.id==="file"&&t.files[0]){ handleFile(t.files[0]); t.value=""; return; }
+  if(t.dataset.pp!==undefined){ keepTitle(PARSED); PARSED.sheets[+t.dataset.pp].prop=t.value; render(); return; }
+  if(t.dataset.pon!==undefined){ keepTitle(PARSED); PARSED.sheets[+t.dataset.pon].on=t.checked; render(); return; }
+  if(t.dataset.pinv&&FORM){ const id=t.dataset.pinv; FORM.inv=t.checked?[...new Set([...FORM.inv,id])]:FORM.inv.filter(x=>x!==id); FORM.amount=""; renderWS(); return; }
+  if(t.dataset.rl!==undefined&&t.tagName==="SELECT"&&FORM){ FORM.lines[+t.dataset.rl].cond=t.value; return; }
+});
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&WS) closeWS(); });
+$("scrim").addEventListener("mousedown",e=>{ if(e.target.id==="scrim") closeWS(); });
+document.addEventListener("dragover",e=>{ const d=e.target.closest&&e.target.closest("#drop"); if(d){ e.preventDefault(); d.classList.add("over"); } });
+document.addEventListener("dragleave",e=>{ const d=e.target.closest&&e.target.closest("#drop"); if(d) d.classList.remove("over"); });
+document.addEventListener("drop",e=>{ const d=e.target.closest&&e.target.closest("#drop"); if(d){ e.preventDefault(); d.classList.remove("over"); const f=e.dataTransfer.files[0]; if(f) handleFile(f); } });
+
+/* =====================================================================
+   INTRO + BOOT
+   ===================================================================== */
+let introT=null, introDone=false, dataReady=false;
+function endIntro(){ clearTimeout(introT); const el=$("intro"); el.classList.add("out"); introDone=true; if(dataReady) hideSplash(); }
+function playIntro(){ const el=$("intro"); const c=el.cloneNode(true); el.replaceWith(c); c.classList.remove("out"); introT=setTimeout(endIntro,4300); }
+let splashDone=false;
+function hideSplash(){ if(splashDone) return; if(!introDone) return; splashDone=true; const el=$("splash"); el.classList.add("out"); setTimeout(()=>el.remove(),500); }
+introT=setTimeout(endIntro, matchMedia("(prefers-reduced-motion:reduce)").matches?0:4300);
+setTimeout(()=>{ introDone=true; dataReady=true; hideSplash(); },12000);
+const ready=()=>{ dataReady=true; hideSplash(); };
+
+let subs=[], popped=false;
+(async()=>{
+  try{ DATA = MOCK ? makeMock() : await makeFirebase(); }
+  catch(err){ ready(); $("app").innerHTML=`<div class="banner err">Could not load Firebase (${esc(err.message)}). Check your internet connection and reload.</div>`; return; }
+  render();
+  DATA.onAuth(u=>{
+    S.user=u||null; const email=(u&&u.email||"").toLowerCase();
+    S.ok = !!u && email.endsWith("@"+COMPANY_DOMAIN) && u.emailVerified!==false;
+    subs.forEach(f=>f&&f()); subs=[];
+    if(!S.ok){ render(); ready(); return; }
+    const err=e=>{ console.error(e); const b=$("errbanner"); if(b){ b.className="banner err"; b.innerHTML="Couldn't load data ("+esc(e.code||e.message)+"). If this says <b>permission-denied</b>, the Firestore rules for Kimirica (kim_…) haven't been added yet."; } ready(); };
+    subs.push(DATA.watch(C_CFG,"settings",c=>{ cfgSaved=!!c; CFG=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),c||{}); scheduleRender(); ready(); },err));
+    subs.push(DATA.watchAll(C_ORD,l=>{ ORDERS=l; scheduleRender(); },err));
+    subs.push(DATA.watchAll(C_PO,l=>{ POS=l; scheduleRender(); },err));
+    subs.push(DATA.watchAll(C_NOTE,l=>{ NOTES=l; scheduleRender();
+    },err));
+    if(!popped){ popped=true; setTimeout(()=>{ const n=unread().length; if(n) toast(`🔔 You have ${n} new update${n>1?"s":""} — see Notifications`); },5200); }
+    render();
+  });
+})();
+</script>
+</body>
+</html>
