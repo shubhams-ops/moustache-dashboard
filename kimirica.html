@@ -695,7 +695,7 @@ const myNotes = () => NOTES.filter(noteFor).sort((a,b)=>b.at-a.at);
 const unread = () => myNotes().filter(n=>!(n.read||{})[ekey(me())]);
 async function notify(to,kind,title,body,po){
   const id=DATA.newId(C_NOTE);
-  await DATA.merge(C_NOTE,id,{at:Date.now(),to,kind,title,body,poId:po?po.id:"",prop:po?po.prop:"",by:me(),byName:S.user.displayName||me(),read:{[ekey(me())]:true}});
+  await DATA.merge(C_NOTE,id,{at:Date.now(),to,kind,title,body,poId:po?po.id||"":"",prop:po?po.prop||"":"",orderId:po?(po.orderId||(POS.find(x=>x.id===po.id)||{}).orderId||""):"",by:me(),byName:S.user.displayName||me(),read:{[ekey(me())]:true}});
 }
 function mailtoFor(n){
   const to=new Set(); (n.to||[]).forEach(t=>{ if(t==="finance") emails(CFG.finance).forEach(e=>to.add(e)); else if(t==="bc") emails(CFG.bc).forEach(e=>to.add(e)); else if(t.startsWith("prop:")) emails(propBy(t.slice(5)).users).forEach(e=>to.add(e)); else if(t.includes("@")) to.add(t); });
@@ -1017,6 +1017,7 @@ function settingsView(){
     </tbody></table></div>
     <div class="actions" style="margin-top:10px"><button class="btn ghost sm" data-act="addProp">+ Add property</button></div></div>
   <div class="actions" style="justify-content:flex-end;position:sticky;bottom:12px"><button class="btn primary" data-act="saveSettings">Save settings for everyone</button></div>
+  `+deleteRecordsView()+`
   <div class="sec-head" style="margin-top:28px"><h2>Amenities items &amp; rules</h2><span class="hint">Used by the Order planner</span></div>`+amenSettingsView();
 }
 function readSettings(keepBlank){
@@ -1249,7 +1250,7 @@ async function submitOrder(){
     ops.push([C_PO,id,{orderId:oid,prop:code,createdAt:now,req:items.map(it=>({item:it.item,sku:it.sku||"",unit:it.unit||"",qty:+it.qty,rate:it.rate||null,gst:it.gst??null,remark:it.remark||""})),
       final:false,log:union({at:now,by:me(),name:S.user.displayName||me(),t:`Order submitted by Business Control (${items.length} lines)`})}]); });
   try{ await DATA.batch(ops);
-    await notify(["finance"],"order",`New Kimirica order · ${title}`,`${S.user.displayName||me()} submitted an order for ${Object.keys(byProp).length} properties:\n${Object.entries(byProp).map(([c,it])=>`• ${propName(c)} — ${it.length} items`).join("\n")}\n\nPlease prepare the POs.`,null);
+    await notify(["finance"],"order",`New Kimirica order · ${title}`,`${S.user.displayName||me()} submitted an order for ${Object.keys(byProp).length} properties:\n${Object.entries(byProp).map(([c,it])=>`• ${propName(c)} — ${it.length} items`).join("\n")}\n\nPlease prepare the POs.`,{id:"",prop:"",orderId:oid});
     PARSED=null; S.order=oid; S.tab="summary"; render(); toast("Order submitted. Finance has been notified.");
   }catch(e){ console.error(e); toast("Save failed: "+(e.code||e.message),true); }
 }
@@ -1651,7 +1652,7 @@ async function sharePlan() {
       [C_PO, poId, { orderId: oid, prop: P.code, createdAt: ex ? ex.createdAt || now : now, req, final: false, ...(ex ? { po: DEL } : {}), log: union({ at: now, by: me(), name: S.user.displayName || me(), t: `${ex ? "Order updated" : "Order shared"} from planner (${req.length} lines)` }) }],
       [C_ORD, P.id, { status: "shared", sharedAt: now, poId, updatedAt: now }]]);
     const M = mailFor([P]);
-    await notify(["finance"], "order", `${ex ? "Updated" : "New"} amenities order · ${plName(P.code)} · ${per}`, M.body.replace(/^Dear Finance team,\n\n/, "").replace(/\n\nRegards[\s\S]*$/, "") + "\n\nPlease prepare the PO.", { id: poId, prop: P.code });
+    await notify(["finance"], "order", `${ex ? "Updated" : "New"} amenities order · ${plName(P.code)} · ${per}`, M.body.replace(/^Dear Finance team,\n\n/, "").replace(/\n\nRegards[\s\S]*$/, "") + "\n\nPlease prepare the PO.", { id: poId, prop: P.code, orderId: oid });
     PLAN.status = "shared"; PLAN.poId = poId; PLAN.sharedAt = now; toast("Shared with Finance. They've been notified."); render();
   } catch (e) { console.error(e); toast("Share failed: " + (e.code || e.message), true); }
 }
@@ -1809,6 +1810,53 @@ document.addEventListener("click", async e => {
     await DATA.merge(C_ORD, "amen_master", { kind: "master", rules: { ...R, by: me(), at: Date.now() } }); AMS.rdirty = false; toast("Rules saved"); }
 });
 
+
+/* ---------- Settings → Delete records (admin) ---------- */
+function trailOf(kind,id){
+  // everything belonging to an order (kind "order") or a single PO (kind "po")
+  const pos = kind==="order" ? POS.filter(p=>p.orderId===id) : POS.filter(p=>p.id===id);
+  const poIds = new Set(pos.map(p=>p.id));
+  const o = kind==="order" ? ORDERS.find(x=>x.id===id) : null;
+  const notes = NOTES.filter(n=> (n.poId&&poIds.has(n.poId)) || (o&&n.orderId===o.id) ||
+    (o&&!n.orderId&&!n.poId&&n.kind==="order"&&o.title&&(n.title||"").includes(o.title)&&Math.abs((n.at||0)-(o.submittedAt||0))<120000));
+  const plans = PLANS.filter(p=>p.poId&&poIds.has(p.poId));
+  // an order left with no POs is removed too
+  const orderGone = kind==="order" || (()=>{ const p=pos[0]; return p && POS.filter(x=>x.orderId===p.orderId).length===1; })();
+  const ordId = kind==="order" ? id : (pos[0]&&pos[0].orderId);
+  return {pos,notes,plans,ordId,orderGone,order:ORDERS.find(x=>x.id===ordId)};
+}
+function deleteRecordsView(){
+  const list=ORDERS.slice().sort((a,b)=>(b.submittedAt||0)-(a.submittedAt||0));
+  return `<div class="card" style="border-color:#F3C9C9"><h3 style="color:var(--red)">Delete records</h3><p>Removes an order, or one property's PO, completely: the PO, dispatches, invoices, receiving, payments, short/damaged entries, notifications and the planner entry, as if it never happened. PO numbers become free again. This can't be undone.</p>
+  ${list.length?`<div class="panel" style="box-shadow:none"><table><thead><tr><th>Order</th><th>Submitted</th><th>Property · PO</th><th>Status</th><th class="r">Notifications</th><th></th></tr></thead><tbody>
+  ${list.map(o=>{ const ps=POS.filter(p=>p.orderId===o.id); const t=trailOf("order",o.id);
+    return `<tr style="background:var(--line2)"><td><b>${esc(o.title)}</b></td><td>${o.submittedAt?fmtDate(isoOf(o.submittedAt)):""}<div class="hint">${esc(o.byName||"")}</div></td><td class="hint">${ps.length} PO${ps.length===1?"":"s"}</td><td></td><td class="r">${t.notes.length}</td><td><button class="btn ghost sm" style="color:var(--red);border-color:#F3C9C9" data-delrec="order|${esc(o.id)}">Delete whole order</button></td></tr>`+
+    ps.map(p=>{ const s=st(p), tp=trailOf("po",p.id); return `<tr><td></td><td></td><td>${esc(propName(p.prop))} · ${esc(poNoOf(p))}<div class="hint">${s.D.length} dispatch · ${(p.payments||[]).length} payment</div></td><td>${pill(s)}</td><td class="r">${tp.notes.length}</td><td><button class="btn ghost sm" style="color:var(--red)" data-delrec="po|${esc(p.id)}">Delete this PO</button></td></tr>`; }).join(""); }).join("")}
+  </tbody></table></div>`:`<div class="empty">No orders to delete.</div>`}</div>`;
+}
+async function deleteTrail(kind,id){
+  const t=trailOf(kind,id);
+  const what = kind==="order" ? `the whole order "${(t.order||{}).title||id}"` : `${propName(t.pos[0].prop)} · ${poNoOf(t.pos[0])}`;
+  const lines=[`This will permanently delete ${what}:`,
+    `• ${t.pos.length} PO(s)${t.pos.length?": "+t.pos.map(p=>propName(p.prop)+" "+poNoOf(p)).join(", "):""}`,
+    `• ${sum(t.pos.map(p=>dispList(p).length))} dispatch / invoice record(s) with their receiving`,
+    `• ${sum(t.pos.map(p=>(p.payments||[]).length))} payment record(s)`,
+    `• ${t.notes.length} notification(s)`,
+    `• ${t.plans.length} order planner entr${t.plans.length===1?"y":"ies"}`,
+    t.orderGone?`• the order itself`:"",
+    "","It cannot be undone. Type DELETE to confirm."].filter(x=>x!=="");
+  const ans=prompt(lines.join("\n")); if(ans==null) return;
+  if(ans.trim().toUpperCase()!=="DELETE"){ toast("Not deleted — you need to type DELETE",true); return; }
+  try{
+    const jobs=[...t.pos.map(p=>DATA.del(C_PO,p.id)), ...t.notes.map(n=>DATA.del(C_NOTE,n.id)), ...t.plans.map(p=>DATA.del(C_ORD,p.id))];
+    if(t.orderGone&&t.ordId) jobs.push(DATA.del(C_ORD,t.ordId));
+    await Promise.all(jobs);
+    if(WS&&t.pos.some(p=>p.id===WS.id)) closeWS(true);
+    if(S.order===t.ordId&&t.orderGone) S.order="__all";
+    PLAN=null; toast(`Deleted ${t.pos.length} PO(s), ${t.notes.length} notification(s)${t.orderGone?" and the order":""}`);
+  }catch(e){ console.error(e); toast("Delete failed: "+(e.code||e.message),true); }
+}
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-delrec]"); if(!b||!isAdmin()) return; const [k,id]=b.dataset.delrec.split("|"); deleteTrail(k,id); });
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
   const t=e.target.closest("button,a,[data-open],[data-prop],[data-stage],tr,label,input"); if(!t) return;
