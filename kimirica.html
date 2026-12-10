@@ -771,7 +771,7 @@ function fillRates(items){
 /* =====================================================================
    RENDER
    ===================================================================== */
-let rT; function scheduleRender(){ clearTimeout(rT); rT=setTimeout(()=>{ if(S.tab==="plan"&&PLAN_DIRTY){ badges(); return; } render(); },60); }
+let rT; function scheduleRender(){ clearTimeout(rT); rT=setTimeout(()=>{ if((S.tab==="plan"&&PLAN_DIRTY)||(S.tab==="settings"&&(AMS.dirty||AMS.rdirty))){ badges(); return; } render(); },60); }
 function render(){
   renderAuth();
   const tabs={summary:true,plan:isBC(),orders:isBC(),pos:isFin(),rcv:isAdmin()||myProps().length>0,notes:true,settings:isAdmin()};
@@ -1016,7 +1016,8 @@ function settingsView(){
     ${C.properties.map((p,i)=>`<tr><td><input data-sp="${i}" data-k="name" value="${esc(p.name)}"></td><td><input data-sp="${i}" data-k="code" value="${esc(p.code)}" style="width:76px"></td><td><textarea data-sp="${i}" data-k="addr">${esc(p.addr)}</textarea></td><td><input data-sp="${i}" data-k="gstin" value="${esc(p.gstin)}" style="width:150px"></td><td><input data-sp="${i}" data-k="contact" value="${esc(p.contact)}"></td><td><input data-sp="${i}" data-k="phone" value="${esc(p.phone)}" style="width:120px"></td><td><textarea data-sp="${i}" data-k="users">${esc(emails(p.users).join(", "))}</textarea></td><td><button class="iconbtn" data-delprop="${i}" title="Remove">✕</button></td></tr>`).join("")}
     </tbody></table></div>
     <div class="actions" style="margin-top:10px"><button class="btn ghost sm" data-act="addProp">+ Add property</button></div></div>
-  <div class="actions" style="justify-content:flex-end;position:sticky;bottom:12px"><button class="btn primary" data-act="saveSettings">Save settings for everyone</button></div>`;
+  <div class="actions" style="justify-content:flex-end;position:sticky;bottom:12px"><button class="btn primary" data-act="saveSettings">Save settings for everyone</button></div>
+  <div class="sec-head" style="margin-top:28px"><h2>Amenities items &amp; rules</h2><span class="hint">Used by the Order planner</span></div>`+amenSettingsView();
 }
 function readSettings(keepBlank){
   const g=id=>$(id).value.trim();
@@ -1376,29 +1377,52 @@ let PL = { period: "", code: "", cat: "__all", showRules: false };
 let PLAN = null;            // plan being edited (in memory)
 let PLAN_DIRTY = false;
 
-const RULE_TXT = (r, src) => {
+/* ---------- rules (editable in Settings → Amenities items & rules) ---------- */
+const DEFAULT_RULES = { buffer: 15, step: 50, canL: 5, guests: 2,
+  f: { disp: "RN * ml / 1000", bottle: "RN * per", guest: "RN * guests / stay * pct", room: "RN / stay * pct" } };
+let RULES = JSON.parse(JSON.stringify(DEFAULT_RULES));
+const TYPES = [["disp", "Dispenser liquid (litres → cans)"], ["bottle", "Bottle per room night"], ["guest", "Per guest"], ["room", "Per room"], ["manual", "Typed in"], ["na", "Not provided"]];
+const F_VARS = ["RN", "ml", "per", "stay", "pct", "guests"];
+const FCACHE = {};
+function compileF(expr) {          // safe: only numbers, + - * / ( ) and the allowed names
+  if (FCACHE[expr]) return FCACHE[expr];
+  const e = String(expr || "").trim();
+  if (!e || !/^[\sA-Za-z0-9_.+\-*\/()]+$/.test(e)) throw new Error("Use only numbers, + − × ÷, brackets and: " + F_VARS.join(", "));
+  const bad = (e.match(/[A-Za-z_][A-Za-z0-9_]*/g) || []).find(w => !F_VARS.includes(w));
+  if (bad) throw new Error(`"${bad}" isn't allowed. Use: ${F_VARS.join(", ")}`);
+  const fn = new Function(...F_VARS, `"use strict"; return (${e});`);
+  fn(1, 1, 1, 1, 1, 1);           // throws on broken brackets etc.
+  return (FCACHE[expr] = fn);
+}
+function evalReq(R, r, base) {
+  const f = (R.f || DEFAULT_RULES.f)[r.t] || DEFAULT_RULES.f[r.t];
+  let v; try { v = compileF(f)(base, +r.ml || 0, +r.per || 1, +r.stay || 1, r.pct ?? 1, +R.guests || 2); } catch (e) { v = NaN; }
+  return isFinite(v) ? v : 0;
+}
+const RULE_TXT = (r, src, R = RULES) => {
   const rn = src === "dorm" ? "dorm bed nights" : src === "both" ? "(room + dorm) nights" : "room nights";
-  if (r.t === "disp") return `${r.ml} ml × ${rn} ÷ 1000 = litres; ÷ 5 = cans`;
-  if (r.t === "bottle") return `${r.per || 1} per ${rn.replace(/s$/, "")}`;
-  if (r.t === "guest") return `${rn} × 2 ÷ ${r.stay ?? 1} × ${Math.round((r.pct ?? 1) * 100)}%`;
-  if (r.t === "room") return `${rn} ÷ ${r.stay ?? 1} × ${Math.round((r.pct ?? 1) * 100)}%`;
   if (r.t === "manual") return "Typed in";
-  return "Not provided";
+  if (r.t === "na") return "Not provided";
+  const f = ((R.f || DEFAULT_RULES.f)[r.t] || "").replace(/\bRN\b/g, rn).replace(/\bml\b/g, (r.ml ?? 0) + " ml").replace(/\bper\b/g, r.per ?? 1)
+    .replace(/\bstay\b/g, r.stay ?? 1).replace(/\bpct\b/g, Math.round((r.pct ?? 1) * 100) + "%").replace(/\bguests\b/g, R.guests ?? 2).replace(/\*/g, "×").replace(/\//g, "÷");
+  return r.t === "disp" ? `${f} = litres; ÷ ${R.canL || 5} L per can` : f;
 };
-const masterOf = code => { const m = AMEN.masters[code]; if (!m) return null; const ov = MASTER_OV[code]; return ov ? { ...m, items: ov.items } : m; };
-const planCodes = () => Object.keys(AMEN.masters).sort((a, b) => plName(a).localeCompare(plName(b)));
-const plName = code => { const p = CFG.properties.find(x => x.code === code); return p ? p.name : (AMEN.masters[code] || {}).name || code; };
+const allCodes = () => [...new Set([...Object.keys(AMEN.masters), ...Object.keys(MASTER_OV).filter(k => MASTER_OV[k] && MASTER_OV[k].items)])];
+const metaOf = code => { const m = AMEN.masters[code], ov = MASTER_OV[code] || {}; return { name: (m && m.name) || ov.name || code, cat: ov.cat || (m && m.cat) || "Luxuria", range: ov.range ?? (m && m.range) ?? "" }; };
+const masterOf = code => { const m = AMEN.masters[code], ov = MASTER_OV[code]; if (!m && !ov) return null; return { ...metaOf(code), items: (ov && ov.items) || (m ? m.items : []) }; };
+const planCodes = () => allCodes().filter(c => (masterOf(c).items || []).length).sort((a, b) => plName(a).localeCompare(plName(b)));
+const plName = code => { const p = CFG.properties.find(x => x.code === code); return p ? p.name : metaOf(code).name; };
 const periodLabel = ym => { if (!ym) return ""; const [y, m] = ym.split("-").map(Number); const a = new Date(y, m - 1, 1), b = new Date(y, m + 1, 1);
   return `${MON[a.getMonth()]}${a.getFullYear() !== b.getFullYear() ? " " + a.getFullYear() : ""}–${MON[b.getMonth()]} ${b.getFullYear()}`; };
 const monthNames = ym => { const [y, m] = ym.split("-").map(Number); return [0, 1, 2].map(i => { const d = new Date(y, m - 1 + i, 1); return MON[d.getMonth()] + " " + String(d.getFullYear()).slice(2); }); };
 const nextPeriod = () => { const d = new Date(); d.setMonth(d.getMonth() + 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
 const planId = (period, code) => `plan_${period}_${code}`;
 const planOf = (period, code) => PLANS.find(p => p.id === planId(period, code));
-const isHostel = code => (AMEN.masters[code] || {}).cat === "Hostel";
+const isHostel = code => metaOf(code).cat === "Hostel";
 
 function newPlan(period, code) {
   const m = masterOf(code);
-  return { id: planId(period, code), kind: "plan", period, code, rn: ["", "", ""], dorm: ["", "", ""], buffer: 15, step: 50, status: "draft",
+  return { id: planId(period, code), kind: "plan", period, code, rn: ["", "", ""], dorm: ["", "", ""], buffer: RULES.buffer ?? 15, step: RULES.step ?? 50, status: "draft",
     lines: m.items.map(it => ({ item: it.item, brand: it.brand, note: it.note || "", unit: it.unit, moq: it.moq ?? null, src: it.src || "main", rule: { ...it.rule }, stock: "", final: "", remark: "" })) };
 }
 function lastOrdered(code, item) {
@@ -1411,19 +1435,22 @@ function lastOrdered(code, item) {
 }
 function calcPlan(P) {
   const RN = sum(P.rn.map(x => +x || 0)), DN = sum((P.dorm || []).map(x => +x || 0));
-  const buf = 1 + (+P.buffer || 0) / 100, step = Math.max(1, +P.step || 1);
+  const buf = 1 + (+P.buffer || 0) / 100, step = Math.max(1, +P.step || 1), R = P.status !== "draft" && P.rules ? P.rules : RULES, can = +R.canL || 5;
   const rows = P.lines.map(l => {
     const base = l.src === "dorm" ? DN : l.src === "both" ? RN + DN : RN;
     const r = l.rule; let req = null, order = null, stockU = null, sugg = null, reqTxt = "", unitShort = l.unit;
     const st = l.stock === "" || l.stock == null ? 0 : +l.stock;
-    if (r.t === "disp") { const L = base * (+r.ml || 0) / 1000; req = L; order = L * buf / 5; stockU = st / 5; const need = order - stockU; sugg = need > 0 ? Math.ceil(need - 1e-9) : 0; reqTxt = qf(r2(L)) + " L"; }
+    let after = null;
+    if (r.t === "disp") { const L = evalReq(R, r, base); req = L; order = L * buf / can; stockU = st / can;
+      after = r2(L * buf - st);                       // litres still needed after closing stock
+      sugg = after > 0 ? Math.ceil(r2(after / can) - 1e-9) : 0; reqTxt = qf(r2(L)) + " L"; }
     else if (["bottle", "guest", "room"].includes(r.t)) {
-      req = r.t === "bottle" ? base * (+r.per || 1) : r.t === "guest" ? base * 2 / (+r.stay || 1) * (r.pct ?? 1) : base / (+r.stay || 1) * (r.pct ?? 1);
-      order = req * buf; stockU = st; const need = order - st; sugg = need > 0 ? Math.ceil(need / step - 1e-9) * step : 0; reqTxt = qf(Math.round(req)); }
+      req = evalReq(R, r, base);
+      order = req * buf; stockU = st; after = Math.ceil(r2(order - st) - 1e-9); sugg = after > 0 ? Math.ceil(after / step - 1e-9) * step : 0; reqTxt = qf(Math.round(req)); }
     const manual = r.t === "manual", na = r.t === "na";
     const typed = l.final !== "" && l.final != null;
     const final = typed ? Math.max(0, +l.final || 0) : (manual || na ? 0 : sugg);
-    return { l, base, req, reqTxt, order, stockU, sugg, final, typed, manual, na, belowMoq: final > 0 && l.moq && final < l.moq };
+    return { l, base, req, reqTxt, order, stockU, after, sugg, final, typed, manual, na, belowMoq: final > 0 && l.moq && final < l.moq };
   });
   return { RN, DN, rows, ordered: rows.filter(x => x.final > 0), noNeed: rows.filter(x => !x.na && x.final <= 0) };
 }
@@ -1431,15 +1458,15 @@ function calcPlan(P) {
 /* ---------- view ---------- */
 function plannerView() {
   if (!PL.period) PL.period = nextPeriod();
-  const codes = planCodes().filter(c => PL.cat === "__all" || AMEN.masters[c].cat === PL.cat);
-  if (PL.code && !AMEN.masters[PL.code]) PL.code = "";
+  const codes = planCodes().filter(c => PL.cat === "__all" || metaOf(c).cat === PL.cat);
+  if (PL.code && !masterOf(PL.code)) PL.code = "";
   let h = `<div class="filters">
     <div class="fld"><label>Order for 3 months from</label><input type="month" id="plPeriod" value="${esc(PL.period)}" style="border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-weight:700"></div>
     <span class="pill">${esc(periodLabel(PL.period))}</span><div class="vsep"></div>
     <div class="fld"><label>Type</label><select id="plCat"><option value="__all">All</option>${["Luxuria", "Select", "Hostel"].map(c => `<option ${PL.cat === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
     <div class="fld"><label>Property</label><select id="plCode"><option value="">Choose property…</option>${codes.map(c => `<option value="${esc(c)}" ${PL.code === c ? "selected" : ""}>${esc(plName(c))}</option>`).join("")}</select></div>
     <div class="spacer"></div>
-    <button class="btn ghost sm" data-pla="xlsAll">⬇ Download all (combined)</button><button class="btn ghost sm" data-pla="mailAll">✉ Copy mail · all</button>
+    <button class="btn ghost sm" data-pla="xlsAll">⬇ Download all (combined)</button><button class="btn ghost sm" data-pla="mailAll">✉ Mail · all finalised</button>
   </div>`;
   h += PL.code ? planEditor() : `<div class="banner info">Choose a property to work out its 3-month order. Enter the room nights for each month and the closing stock, then check, edit and finalise.</div>`;
   h += planOverview();
@@ -1448,63 +1475,67 @@ function plannerView() {
 function planEditor() {
   const code = PL.code, saved = planOf(PL.period, code);
   if (!PLAN || PLAN.id !== planId(PL.period, code)) { PLAN = saved ? JSON.parse(JSON.stringify(saved)) : newPlan(PL.period, code); PLAN_DIRTY = false; }
-  const P = PLAN, C = calcPlan(P), m = AMEN.masters[code], mn = monthNames(P.period), locked = P.status !== "draft", hostel = isHostel(code);
+  const P = PLAN, C = calcPlan(P), m = metaOf(code), mn = monthNames(P.period), locked = P.status !== "draft", hostel = isHostel(code);
   const dis = locked ? "disabled" : "";
   const stLab = P.status === "shared" ? `<span class="st-pill ok">Shared with Finance ${P.sharedAt ? fmtDate(isoOf(P.sharedAt)) : ""}</span>` : P.status === "final" ? `<span class="st-pill s-send">Finalised · not shared yet</span>` : `<span class="st-pill s-po">Draft${PLAN_DIRTY ? " · unsaved changes" : saved ? " · saved" : ""}</span>`;
   let h = `<div class="card" style="margin-top:6px"><div class="sec-head" style="margin:0 0 6px"><h2 style="font-size:19px">${esc(plName(code))}</h2><span class="pill">${esc(m.cat)}</span><span class="hint">${esc(m.range)} · ${esc(periodLabel(P.period))}</span><span class="spacer"></span>${stLab}</div>
-  <div class="fgrid" style="grid-template-columns:repeat(${hostel ? 8 : 6},minmax(0,1fr));align-items:end">
-    ${mn.map((n, i) => `<div class="f"><label>${hostel ? "Room nights" : "Room nights"} · ${n}</label><input type="number" min="0" data-plrn="${i}" value="${esc(P.rn[i])}" ${dis} class="${P.rn[i] === "" ? "miss" : ""}"></div>`).join("")}
+  <div class="fgrid" style="grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;margin-bottom:8px">
+    ${mn.map((n, i) => `<div class="f"><label>Room nights · ${n}</label><input type="number" min="0" data-plrn="${i}" value="${esc(P.rn[i])}" ${dis} class="${P.rn[i] === "" ? "miss" : ""}"></div>`).join("")}
     <div class="f"><label>Total room nights</label><input disabled id="plRnTot" value="${qf(C.RN)}"></div>
-    ${hostel ? "" : `<div class="f"><label>Buffer %</label><input type="number" data-plset="buffer" value="${esc(P.buffer)}" ${dis}></div><div class="f"><label>Round pieces up to</label><input type="number" data-plset="step" value="${esc(P.step)}" ${dis}></div>`}
-    ${hostel ? `<div class="f"><label>Buffer %</label><input type="number" data-plset="buffer" value="${esc(P.buffer)}" ${dis}></div><div class="f"><label>Round pieces up to</label><input type="number" data-plset="step" value="${esc(P.step)}" ${dis}></div>` + mn.map((n, i) => `<div class="f"><label>Dorm bed nights · ${n}</label><input type="number" min="0" data-pldorm="${i}" value="${esc(P.dorm[i])}" ${dis}></div>`).join("") + `<div class="f"><label>Total dorm bed nights</label><input disabled id="plDnTot" value="${qf(C.DN)}"></div>` : ""}
+    <div class="f"><label>Buffer %</label><input type="number" data-plset="buffer" value="${esc(P.buffer)}" ${dis}></div><div class="f"><label>Round pieces up to</label><input type="number" data-plset="step" value="${esc(P.step)}" ${dis}></div>
+    ${hostel ? mn.map((n, i) => `<div class="f"><label>Dorm bed nights · ${n}</label><input type="number" min="0" data-pldorm="${i}" value="${esc(P.dorm[i])}" ${dis}></div>`).join("") + `<div class="f"><label>Total dorm bed nights</label><input disabled id="plDnTot" value="${qf(C.DN)}"></div>` : ""}
   </div>
   ${hostel ? `<div class="hint" style="margin:-4px 0 10px">Handwash uses room + dorm nights; laundry bag uses dorm nights, as in your sheet.</div>` : ""}
   <div class="actions" style="margin-bottom:8px"><label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:12.5px"><input type="checkbox" id="plRules" ${PL.showRules ? "checked" : ""}> Show calculation settings (avg stay, usage %, ml)</label>
   <span class="spacer"></span><span class="hint">Closing stock: liquids in <b>litres</b>, everything else in pieces. Leave <b>Final order</b> blank to use the suggestion, or type your own.</span></div>
-  <div class="panel"><table class="it" id="plTable"><thead><tr><th>#</th><th style="min-width:190px">Item</th><th>How it's worked out</th><th class="r">Requirement</th><th class="r">+${esc(P.buffer)}% order</th><th class="r">Closing stock</th><th class="r">Suggested</th><th class="r">Final order</th><th>Unit</th><th>Last ordered</th><th>Remark</th></tr></thead><tbody>
-  ${C.rows.map((x, i) => planRow(x, i, locked)).join("")}
+  <div class="panel"><table class="it" id="plTable"><thead><tr><th>#</th><th style="min-width:200px">Item</th>${PL.showRules && !locked ? "<th>Calculation</th>" : ""}<th class="r">Requirement</th><th class="r">+${esc(P.buffer)}% order</th><th class="r">Closing stock</th><th class="r">Needed after stock</th><th class="r">Final order</th><th>Unit</th><th>Remark</th></tr></thead><tbody>
+  ${C.rows.map((x, i) => x.na ? "" : planRow(x, C.rows.slice(0, i).filter(y => !y.na).length, i, locked)).join("")}
   </tbody></table>
   <div class="tot-box" id="plTot">${planTotTxt(C)}</div></div>
   <div class="actions" style="margin-top:12px;justify-content:flex-end;flex-wrap:wrap">
     ${PL.showRules && isBC() && !locked ? `<button class="btn ghost sm" data-pla="saveDefault" style="margin-right:auto">Save these settings as default for ${esc(plName(code))}</button>` : ""}
-    <button class="btn ghost" data-pla="xlsOne">⬇ Download Excel</button><button class="btn ghost" data-pla="mailOne">✉ Copy mail</button>
+    <button class="btn ghost" data-pla="xlsOne">⬇ Download Excel</button><button class="btn ghost" data-pla="mailOne">✉ Mail</button>
+    ${!locked && saved ? `<button class="btn ghost" data-pla="reloadItems" title="Pick up items added or removed in Settings">↻ Refresh items</button>` : ""}
     ${!locked ? `<button class="btn ghost" data-pla="save">Save draft</button><button class="btn primary" data-pla="finalise">Finalise</button>` : ""}
     ${P.status === "final" ? `<button class="btn ghost" data-pla="unlock">Edit again</button><button class="btn primary" data-pla="share">Share with Finance →</button>` : ""}
     ${P.status === "shared" ? `<button class="btn ghost" data-pla="unlock">Edit again</button>${P.poId ? `<button class="btn ghost" data-open="${esc(P.poId)}">Open PO</button>` : ""}` : ""}
   </div></div>`;
-  h += `<div id="plMail"></div>` + historyBox(code);
+  h += historyBox(code);
   return h;
 }
-function planRow(x, i, locked) {
-  const l = x.l, r = l.rule, dis = locked ? "disabled" : "", liq = r.t === "disp", lo = lastOrdered(PLAN.code, l.item);
+function planRow(x, n, i, locked) {
+  const l = x.l, r = l.rule, dis = locked ? "disabled" : "", liq = r.t === "disp";
+  const basisSel = isHostel(PLAN.code) ? ` <select data-plsrc="${i}" style="width:auto">${[["main", "room nights"], ["dorm", "dorm nights"], ["both", "room + dorm"]].map(([v, t]) => `<option value="${v}" ${l.src === v ? "selected" : ""}>${t}</option>`).join("")}</select>` : "";
   const how = PL.showRules && !locked && !["manual", "na"].includes(r.t)
-    ? (r.t === "disp" ? `<input class="n" style="width:56px" type="number" data-plr="${i}" data-k="ml" value="${esc(r.ml)}"> ml per night`
+    ? `<td style="white-space:nowrap">` + (r.t === "disp" ? `<input class="n" style="width:56px" type="number" data-plr="${i}" data-k="ml" value="${esc(r.ml)}"> ml per night`
       : r.t === "bottle" ? `<input class="n" style="width:56px" type="number" data-plr="${i}" data-k="per" value="${esc(r.per || 1)}"> per night`
-      : `stay <input class="n" style="width:50px" type="number" step="any" data-plr="${i}" data-k="stay" value="${esc(r.stay ?? 1)}"> usage <input class="n" style="width:56px" type="number" data-plr="${i}" data-k="pctP" value="${esc(Math.round((r.pct ?? 1) * 100))}">%`)
-    : `<span class="hint" id="plHow${i}">${esc(RULE_TXT(r, l.src))}</span>`;
-  return `<tr id="plr${i}" class="${x.na ? "off" : ""}" style="${x.na ? "opacity:.5" : ""}"><td>${i + 1}</td><td><b>${esc(l.item)}</b><div class="hint">${esc(l.brand)}${l.note ? " · " + esc(l.note) : ""}</div></td>
-    <td>${how}</td><td class="calc" id="plq${i}">${x.req == null ? "—" : x.reqTxt}</td><td class="calc" id="plo${i}">${x.order == null ? "—" : liq ? qf(r2(x.order)) + " cans" : qf(Math.ceil(x.order))}</td>
+      : `stay <input class="n" style="width:50px" type="number" step="any" data-plr="${i}" data-k="stay" value="${esc(r.stay ?? 1)}"> usage <input class="n" style="width:56px" type="number" data-plr="${i}" data-k="pctP" value="${esc(Math.round((r.pct ?? 1) * 100))}">%`) + basisSel + `</td>`
+    : PL.showRules && !locked ? "<td></td>" : "";
+  return `<tr id="plr${i}"><td>${n + 1}</td><td title="${esc(RULE_TXT(r, l.src))}"><b>${esc(l.item)}</b><div class="hint">${esc(l.brand)}${l.note ? " · " + esc(l.note) : ""}</div><div class="hint" id="plHow${i}" style="font-size:11px">${esc(RULE_TXT(r, l.src))}</div></td>
+    ${how}<td class="calc" id="plq${i}">${x.req == null ? "—" : x.reqTxt}</td><td class="calc" id="plo${i}">${x.order == null ? "—" : liq ? qf(r2(x.order)) + " cans" : qf(Math.ceil(r2(x.order) - 1e-9))}</td>
     <td>${x.na ? "" : `<input class="n" type="number" min="0" step="any" data-pls="${i}" value="${esc(l.stock)}" ${dis} placeholder="${liq ? "litres" : "pcs"}">${liq && l.stock !== "" ? `<div class="hint" id="plsc${i}" style="text-align:right">= ${qf(r2((+l.stock || 0) / 5))} cans</div>` : `<div class="hint" id="plsc${i}" style="text-align:right"></div>`}`}</td>
-    <td class="calc" id="plg${i}">${sugTxt(x)}</td>
+    <td class="calc" id="plg${i}">${afterTxt(x)}</td>
     <td><input class="n ${x.manual && l.final === "" ? "miss" : ""}" type="number" min="0" step="any" data-plf="${i}" value="${esc(l.final)}" ${dis} placeholder="${x.manual ? "type qty" : x.na ? "0" : x.sugg}"><div id="plm${i}">${moqChip(x)}</div></td>
-    <td>${esc(l.unit)}</td><td class="hint">${lo ? `<b style="color:var(--ink2)">${lo.q == null ? "—" : typeof lo.q === "number" ? qf(lo.q) : esc(lo.q)}</b><br>${esc(lo.from)}` : "—"}</td>
+    <td>${esc(l.unit)}</td>
     <td><input data-plk="${i}" value="${esc(l.remark)}" ${dis} style="min-width:110px"></td></tr>`;
 }
+const afterTxt = x => x.manual ? "Type in" : x.na ? "" : x.sugg <= 0 ? `<span style="color:var(--green)">No need to order</span>`
+  : x.l.rule.t === "disp" ? `${qf(x.after)} L → <b>${x.sugg} can${x.sugg > 1 ? "s" : ""}</b>` : `${qf(x.after)} → <b>${qf(x.sugg)}</b>`;
 const sugTxt = x => x.na ? "Not provided" : x.manual ? "Type in" : x.sugg > 0 ? qf(x.sugg) : `<span style="color:var(--green)">No need to order</span>`;
 const moqChip = x => (x.final <= 0 && !x.na && !x.manual && x.typed) ? `<span class="chip grn">No need to order</span>` : x.belowMoq ? `<span class="chip amb">below MOQ ${qf(x.l.moq)}</span>` : "";
 const planTotTxt = C => `<span>${C.ordered.length} item(s) to order</span><span>${C.noNeed.length} no need to order</span>${C.rows.some(x => x.manual && x.l.final === "") ? `<span style="color:var(--amber)">Bubble bath / typed items still blank</span>` : ""}`;
 function refreshPlanCalc() {
   const C = calcPlan(PLAN);
   C.rows.forEach((x, i) => { const s = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
-    s("plq" + i, x.req == null ? "—" : x.reqTxt); s("plo" + i, x.order == null ? "—" : x.l.rule.t === "disp" ? qf(r2(x.order)) + " cans" : qf(Math.ceil(x.order)));
-    s("plg" + i, sugTxt(x)); s("plm" + i, moqChip(x)); s("plsc" + i, x.l.rule.t === "disp" && x.l.stock !== "" ? "= " + qf(r2((+x.l.stock || 0) / 5)) + " cans" : "");
+    s("plq" + i, x.req == null ? "—" : x.reqTxt); s("plo" + i, x.order == null ? "—" : x.l.rule.t === "disp" ? qf(r2(x.order)) + " cans" : qf(Math.ceil(r2(x.order) - 1e-9)));
+    s("plg" + i, afterTxt(x)); s("plm" + i, moqChip(x)); s("plsc" + i, x.l.rule.t === "disp" && x.l.stock !== "" ? "= " + qf(r2((+x.l.stock || 0) / 5)) + " cans" : "");
     const f = document.querySelector(`[data-plf="${i}"]`); if (f) f.placeholder = x.manual ? "type qty" : x.na ? "0" : x.sugg; const hw = $("plHow" + i); if (hw) hw.textContent = RULE_TXT(x.l.rule, x.l.src); });
   const t = $("plTot"); if (t) t.innerHTML = planTotTxt(C);
   if ($("plRnTot")) $("plRnTot").value = qf(C.RN); if ($("plDnTot")) $("plDnTot").value = qf(C.DN);
 }
 function historyBox(code) {
   const H = AMEN.history[code] || []; if (!H.length) return "";
-  const items = (AMEN.masters[code].items || []).map(i => i.item);
+  const items = (masterOf(code).items || []).map(i => i.item);
   return `<details class="card" style="padding:14px 18px"><summary style="cursor:pointer;font-weight:800">Past orders for ${esc(plName(code))} (from the Amenities Order sheet)</summary>
   <div class="panel" style="margin-top:10px;box-shadow:none"><table><thead><tr><th>Item</th>${H.map(h => `<th class="r">${esc(h.period)}<div class="hint" style="text-transform:none;letter-spacing:0">RN ${h.rn ? qf(h.rn) : "—"}${h.stockLabel ? " · " + esc(h.stockLabel) : ""}</div></th>`).join("")}</tr></thead><tbody>
   ${items.map(it => `<tr><td><b>${esc(it)}</b></td>${H.map(h => { const r = h.rows.find(x => x.item === it) || {}; const f = v => v == null ? "—" : typeof v === "number" ? qf(r2(v)) : esc(v);
@@ -1512,13 +1543,13 @@ function historyBox(code) {
   </tbody></table></div></details>`;
 }
 function planOverview() {
-  const codes = planCodes().filter(c => PL.cat === "__all" || AMEN.masters[c].cat === PL.cat);
+  const codes = planCodes().filter(c => PL.cat === "__all" || metaOf(c).cat === PL.cat);
   const st = c => { const p = planOf(PL.period, c); return p ? p.status : "none"; };
   const lab = { none: ["Not started", "gry"], draft: ["Draft", "amb"], final: ["Finalised", "amb"], shared: ["Shared with Finance", "grn"] };
   return `<div class="sec-head"><h2>${esc(periodLabel(PL.period))} · all properties</h2><span class="pill">${codes.filter(c => st(c) !== "none").length}/${codes.length} started</span><span class="hint">Click a property to open it.</span></div>
   <div class="panel"><table><thead><tr><th>Property</th><th>Type</th><th class="r">Room nights</th><th class="r">Items to order</th><th>Status</th><th>Updated</th></tr></thead><tbody>
   ${codes.map(c => { const p = planOf(PL.period, c), C = p ? calcPlan(p) : null, s = lab[st(c)];
-    return `<tr class="click" data-plopen="${esc(c)}"><td><b>${esc(plName(c))}</b></td><td>${esc(AMEN.masters[c].cat)}</td><td class="r">${C ? qf(C.RN + C.DN) : "—"}</td><td class="r">${C ? C.ordered.length : "—"}</td><td><span class="chip ${s[1]}">${s[0]}</span></td><td class="hint">${p && p.updatedAt ? fmtTime(p.updatedAt) + " · " + esc(p.byName || "") : ""}</td></tr>`; }).join("")}
+    return `<tr class="click" data-plopen="${esc(c)}"><td><b>${esc(plName(c))}</b></td><td>${esc(metaOf(c).cat)}</td><td class="r">${C ? qf(C.RN + C.DN) : "—"}</td><td class="r">${C ? C.ordered.length : "—"}</td><td><span class="chip ${s[1]}">${s[0]}</span></td><td class="hint">${p && p.updatedAt ? fmtTime(p.updatedAt) + " · " + esc(p.byName || "") : ""}</td></tr>`; }).join("")}
   </tbody></table></div>`;
 }
 
@@ -1535,15 +1566,48 @@ function mailFor(list) { // list of plans
   body += `\nRegards,\n${(S.user && S.user.displayName) || ""}\nBusiness Control`;
   return { to: emails(CFG.finance).join(","), subject, body };
 }
+function mailHtml(list) {
+  const per = periodLabel(PL.period), one = list.length === 1;
+  const td = 'style="border:1px solid #d5ded9;padding:6px 9px;font-size:13px"', th = 'style="border:1px solid #d5ded9;padding:6px 9px;font-size:11px;background:#E2F3EC;text-align:left;text-transform:uppercase;letter-spacing:.04em"';
+  let h = `<div style="font-family:Arial,Helvetica,sans-serif;color:#10201B;font-size:14px;line-height:1.5"><p>Dear Finance team,</p><p>Please find below the final Kimirica amenities order for <b>${esc(one ? plName(list[0].code) : list.length + " properties")}</b> for <b>${esc(per)}</b>.</p>`;
+  list.forEach(p => { const C = calcPlan(p);
+    h += `<h3 style="margin:18px 0 4px;font-size:15px;color:#0E8A6B">${esc(plName(p.code))}</h3><div style="font-size:12px;color:#5c6f68;margin-bottom:6px">Room nights (3 months): ${qf(C.RN)}${C.DN ? " · Dorm bed nights: " + qf(C.DN) : ""}</div>`;
+    h += C.ordered.length ? `<table style="border-collapse:collapse;min-width:520px"><tr><th ${th}>#</th><th ${th}>Item</th><th ${th}>Brand</th><th ${th} style="text-align:right">Qty</th><th ${th}>Unit</th><th ${th}>Remark</th></tr>${C.ordered.map((x, i) => `<tr><td ${td}>${i + 1}</td><td ${td}><b>${esc(x.l.item)}</b></td><td ${td}>${esc(x.l.brand)}</td><td ${td} align="right"><b>${qf(x.final)}</b></td><td ${td}>${esc(x.l.unit)}</td><td ${td}>${esc(x.l.remark || "")}</td></tr>`).join("")}</table>` : `<p>No items need to be ordered.</p>`;
+    const nn = C.noNeed.map(x => x.l.item); if (nn.length) h += `<div style="font-size:12px;color:#5c6f68;margin-top:4px">No need to order: ${esc(nn.join(", "))}</div>`; });
+  return h + `<p style="margin-top:18px">Regards,<br>${esc((S.user && S.user.displayName) || "")}<br>Business Control</p></div>`;
+}
+let MAIL = null;
 function showMail(list) {
-  if (!list.length) { toast("No finalised or saved plans for this period yet", true); return; }
-  const M = mailFor(list);
-  const box = `<div class="card" style="border:1.5px solid var(--indigo)"><div class="sec-head" style="margin:0 0 8px"><h2 style="font-size:16px">Ready-to-copy mail</h2><span class="spacer"></span><button class="btn ghost sm" data-pla="closeMail">Close</button></div>
-    <div class="fgrid c3"><div class="f"><label>To (Finance)</label><input id="mTo" value="${esc(M.to)}" placeholder="Add Finance emails in Settings"></div><div class="f span2"><label>Subject</label><input id="mSub" value="${esc(M.subject)}"></div></div>
-    <div class="f"><label>Message</label><textarea id="mBody" style="min-height:260px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px">${esc(M.body)}</textarea></div>
-    <div class="actions" style="margin-top:10px;justify-content:flex-end"><button class="btn ghost" data-pla="copySub">Copy subject</button><button class="btn primary" data-pla="copyBody">Copy message</button><a class="btn ghost" style="text-decoration:none" id="mOpen" href="#">Open in email app</a></div></div>`;
-  const el = $("plMail") || document.querySelector(".filters"); if ($("plMail")) $("plMail").innerHTML = box; else el.insertAdjacentHTML("afterend", `<div id="plMail">${box}</div>`);
-  $("plMail").scrollIntoView({ behavior: "smooth", block: "start" });
+  list = list.filter(p => p && p.status !== "draft");
+  if (!list.length) { toast("Finalise the order first, then you can mail it", true); return; }
+  const M = mailFor(list); MAIL = { list, text: M.body, html: mailHtml(list) };
+  let sc = $("mailScrim"); if (!sc) { sc = document.createElement("div"); sc.id = "mailScrim"; sc.className = "scrim"; document.body.appendChild(sc);
+    sc.addEventListener("mousedown", e => { if (e.target === sc) sc.classList.remove("on"); }); }
+  sc.innerHTML = `<div class="modal wide" style="max-width:860px"><button class="x" data-pla="closeMail">×</button><h3>Send order mail</h3><p class="lead">${list.length === 1 ? esc(plName(list[0].code)) : list.length + " finalised properties"} · ${esc(periodLabel(PL.period))}. Check the preview, add the email IDs and send.</p>
+    <div class="fgrid c2" style="margin-top:12px"><div class="f"><label>To * (comma separated)</label><input id="mTo" value="${esc(M.to)}" placeholder="name@moustachescapes.com"></div><div class="f"><label>CC</label><input id="mCc" placeholder="optional"></div>
+    <div class="f span2"><label>Subject</label><input id="mSub" value="${esc(M.subject)}"></div></div>
+    <label style="display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:4px">Preview — this is exactly what will be sent</label>
+    <div id="mPrev" style="border:1px solid var(--line);border-radius:12px;padding:16px 18px;max-height:46vh;overflow:auto;background:#fff">${MAIL.html}</div>
+    <div class="hint" style="margin-top:8px">A copy also goes to you (${esc(me())}). Replies come to you.</div>
+    <div class="actions" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" data-pla="copyBody">Copy text</button><button class="btn ghost" data-pla="closeMail">Cancel</button><button class="btn primary" data-pla="sendMail">Send mail</button></div></div>`;
+  sc.classList.add("on");
+}
+async function sendMail() {
+  const to = emails($("mTo").value), cc = emails($("mCc").value), subject = $("mSub").value.trim();
+  const bad = ($("mTo").value + "," + $("mCc").value).split(/[\s,;]+/).filter(x => x && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+  if (!to.length) { toast("Type at least one email ID in To", true); return; }
+  if (bad.length) { toast("Check this email ID: " + bad[0], true); return; }
+  if (!confirm(`Send "${subject}" to ${to.join(", ")}${cc.length ? " (cc " + cc.join(", ") + ")" : ""}?`)) return;
+  const btn = document.querySelector('[data-pla="sendMail"]'); btn.disabled = true; btn.textContent = "Sending…";
+  try {
+    const tok = await DATA.idToken();
+    const r = await fetch("/api/sendmail", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ to, cc, subject, html: MAIL.html, text: MAIL.text }) });
+    const j = await r.json().catch(() => ({ error: "The mail sender isn't set up on the site yet (" + r.status + ")" }));
+    if (!r.ok || !j.ok) throw new Error(j.error || "HTTP " + r.status);
+    const now = Date.now();
+    await Promise.all(MAIL.list.map(p => DATA.merge(C_ORD, p.id, { mailedAt: now, mailedTo: to.concat(cc), mailedBy: me() })));
+    $("mailScrim").classList.remove("on"); toast("Mail sent to " + to.join(", "));
+  } catch (e) { console.error(e); toast("Couldn't send: " + e.message + ". You can use Copy text instead.", true); btn.disabled = false; btn.textContent = "Send mail"; }
 }
 async function copyText(t) { try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); } toast("Copied"); }
 async function xlsPlans(list, fname) {
@@ -1551,7 +1615,7 @@ async function xlsPlans(list, fname) {
   const X = await needXLSX(), wb = X.utils.book_new(), per = periodLabel(PL.period);
   const hdr = ["Property", "Item", "Brand", "How it's worked out", "Requirement", "Order (+buffer)", "Closing stock", "Suggested", "Final order", "Unit", "MOQ", "Remark"];
   const rowsOf = p => { const C = calcPlan(p); return C.rows.filter(x => !x.na).map(x => [plName(p.code), x.l.item, x.l.brand, RULE_TXT(x.l.rule, x.l.src), x.req == null ? "" : x.reqTxt,
-    x.order == null ? "" : (x.l.rule.t === "disp" ? r2(x.order) : Math.ceil(x.order)), x.l.stock === "" ? "" : (x.l.rule.t === "disp" ? `${x.l.stock} L (${r2(x.l.stock / 5)} cans)` : +x.l.stock),
+    x.order == null ? "" : (x.l.rule.t === "disp" ? r2(x.order) : Math.ceil(r2(x.order) - 1e-9)), x.l.stock === "" ? "" : (x.l.rule.t === "disp" ? `${x.l.stock} L (${r2(x.l.stock / 5)} cans)` : +x.l.stock),
     x.manual ? "" : x.sugg, x.final > 0 ? x.final : "No need to order", x.l.unit, x.l.moq ?? "", x.l.remark || ""]); };
   if (list.length > 1) { const all = [[`Kimirica amenities order · ${per}`], [], hdr, ...list.flatMap(rowsOf)]; const ws = X.utils.aoa_to_sheet(all); ws["!cols"] = [22, 16, 34, 30, 12, 12, 16, 10, 14, 10, 7, 20].map(w => ({ wch: w })); X.utils.book_append_sheet(wb, ws, "All properties"); }
   list.forEach(p => { const C = calcPlan(p); const aoa = [[`${plName(p.code)} · Kimirica amenities order · ${per}`], [`Room nights: ${monthNames(p.period).map((n, i) => n + " " + (p.rn[i] || 0)).join(", ")} = ${C.RN}${C.DN ? ` · Dorm bed nights ${C.DN}` : ""}`, "", "", "", `Status: ${p.status}`], [], hdr, ...rowsOf(p)];
@@ -1569,7 +1633,7 @@ async function savePlan(status) {
     if (blank.length && !confirm(`${blank.join(", ")} has no quantity typed in, so it won't be ordered. Finalise anyway?`)) return false;
   }
   const doc = { ...JSON.parse(JSON.stringify(P)), status, kind: "plan", updatedAt: Date.now(), by: me(), byName: S.user.displayName || me() };
-  if (status === "final") { doc.finalAt = Date.now(); doc.finalBy = me(); }
+  if (status === "final") { doc.finalAt = Date.now(); doc.finalBy = me(); doc.rules = JSON.parse(JSON.stringify(RULES)); }
   delete doc.id;
   try { await DATA.merge(C_ORD, P.id, doc); PLAN.status = status; PLAN_DIRTY = false; return true; }
   catch (e) { console.error(e); toast("Save failed: " + (e.code || e.message), true); return false; }
@@ -1602,17 +1666,19 @@ document.addEventListener("click", async e => {
   else if (a === "finalise") { if (await savePlan("final")) { toast("Finalised. You can now share it with Finance, download it or copy the mail."); render(); } }
   else if (a === "unlock") { if (PLAN.status === "shared" && !confirm("This order was already shared with Finance. After editing, share it again so Finance gets the update. Continue?")) return; PLAN.status = "draft"; await DATA.merge(C_ORD, PLAN.id, { status: "draft", updatedAt: Date.now() }); render(); }
   else if (a === "share") sharePlan();
+  else if (a === "reloadItems") { const fresh = newPlan(PLAN.period, PLAN.code); fresh.lines.forEach(l => { const o = PLAN.lines.find(x => x.item === l.item); if (o) { l.stock = o.stock; l.final = o.final; l.remark = o.remark; } });
+    PLAN.lines = fresh.lines; PLAN_DIRTY = true; render(); toast("Items refreshed from Settings — save to keep"); }
   else if (a === "xlsOne") xlsPlans([PLAN], `Kimirica order ${plName(PLAN.code)} ${periodLabel(PL.period)}.xlsx`);
   else if (a === "xlsAll") xlsPlans(periodPlans(), `Kimirica order all properties ${periodLabel(PL.period)}.xlsx`);
   else if (a === "mailOne") showMail([PLAN]);
   else if (a === "mailAll") showMail(periodPlans());
-  else if (a === "closeMail") $("plMail").innerHTML = "";
+  else if (a === "closeMail") $("mailScrim").classList.remove("on");
+  else if (a === "sendMail") sendMail();
   else if (a === "copySub") copyText($("mSub").value);
-  else if (a === "copyBody") copyText($("mBody").value);
-  else if (a === "saveDefault") { const items = AMEN.masters[PLAN.code].items.map((it, i) => ({ ...it, rule: { ...PLAN.lines[i].rule } }));
+  else if (a === "copyBody") copyText(MAIL.text);
+  else if (a === "saveDefault") { const items = masterOf(PLAN.code).items.map(it => { const l = PLAN.lines.find(x => x.item === it.item); return l ? { ...it, rule: { ...l.rule }, src: l.src } : it; });
     await DATA.merge(C_ORD, "amen_master", { kind: "master", [PLAN.code]: { items, by: me(), at: Date.now() } }); toast("Saved as default for " + plName(PLAN.code)); }
 });
-document.addEventListener("click", e => { const a = e.target.closest("#mOpen"); if (!a) return; e.preventDefault(); location.href = `mailto:${$("mTo").value.replace(/\s+/g, "")}?subject=${encodeURIComponent($("mSub").value)}&body=${encodeURIComponent($("mBody").value)}`; });
 document.addEventListener("input", e => {
   const t = e.target; if (!PLAN) return; let hit = true;
   if (t.dataset.plrn !== undefined) { PLAN.rn[+t.dataset.plrn] = t.value; t.classList.toggle("miss", t.value === ""); }
@@ -1621,6 +1687,7 @@ document.addEventListener("input", e => {
   else if (t.dataset.pls !== undefined) PLAN.lines[+t.dataset.pls].stock = t.value;
   else if (t.dataset.plf !== undefined) PLAN.lines[+t.dataset.plf].final = t.value;
   else if (t.dataset.plk !== undefined) PLAN.lines[+t.dataset.plk].remark = t.value;
+  else if (t.dataset.plsrc !== undefined) { PLAN.lines[+t.dataset.plsrc].src = t.value; }
   else if (t.dataset.plr !== undefined) { const r = PLAN.lines[+t.dataset.plr].rule; if (t.dataset.k === "pctP") r.pct = (+t.value || 0) / 100; else r[t.dataset.k] = +t.value || 0; }
   else hit = false;
   if (hit) { PLAN_DIRTY = true; refreshPlanCalc(); }
@@ -1634,6 +1701,113 @@ document.addEventListener("change", e => {
   else if (t.dataset.plset) render();
 });
 window.addEventListener("beforeunload", e => { if (PLAN_DIRTY) { e.preventDefault(); e.returnValue = ""; } });
+
+/* =====================================================================
+   SETTINGS → AMENITIES ITEMS & RULES
+   ===================================================================== */
+let AMS = { code: "", scope: "one", edit: null, orig: null, dirty: false, rd: null, rdirty: false };
+const amCodes = () => { const s = new Set([...allCodes(), ...CFG.properties.map(p => p.code)]); return [...s].sort((a, b) => plName(a).localeCompare(plName(b))); };
+function amenSettingsView() {
+  if (!AMS.rd || !AMS.rdirty) AMS.rd = JSON.parse(JSON.stringify(RULES));
+  const R = AMS.rd;
+  const ex = { disp: { ml: 40 }, bottle: { per: 1 }, guest: { stay: 1, pct: 0.8 }, room: { stay: 1, pct: 0.8 } };
+  let h = `<div class="card" id="amRules"><h3>Calculation rules</h3><p>These formulas work out the requirement for each item type. The buffer is added on top, liquids are turned into cans, then closing stock is taken off and the result is rounded up. Finalised orders keep the rules they were made with.</p>
+  <div class="fgrid"><div class="f"><label>Default buffer %</label><input type="number" data-amr="buffer" value="${esc(R.buffer)}"></div><div class="f"><label>Round pieces up to</label><input type="number" data-amr="step" value="${esc(R.step)}"></div>
+  <div class="f"><label>Litres per can</label><input type="number" step="any" data-amr="canL" value="${esc(R.canL)}"></div><div class="f"><label>Guests per room (guests)</label><input type="number" step="any" data-amr="guests" value="${esc(R.guests)}"></div></div>
+  <div class="panel" style="box-shadow:none"><table class="it"><thead><tr><th>Item type</th><th style="min-width:280px">Requirement formula</th><th>Check: 1,000 room nights</th></tr></thead><tbody>
+  ${["disp", "bottle", "guest", "room"].map(t => { let res = "", bad = false; try { compileF(R.f[t]); const v = evalReq(R, { t, ...ex[t] }, 1000); res = t === "disp" ? `${qf(r2(v))} L (ml 40) → +${R.buffer}% ÷ ${R.canL} = ${qf(r2(v * (1 + R.buffer / 100) / (R.canL || 5)))} cans` : `${qf(r2(v))} (${t === "bottle" ? "per 1" : "stay 1, usage 80%"}) → +${R.buffer}% = ${qf(Math.ceil(v * (1 + R.buffer / 100)))}`; } catch (e) { res = e.message; bad = true; }
+    return `<tr><td><b>${esc(TYPES.find(x => x[0] === t)[1])}</b></td><td><input data-amf="${t}" value="${esc(R.f[t])}" style="font-family:ui-monospace,monospace" class="${bad ? "miss" : ""}"></td><td class="hint" id="amx_${t}" style="${bad ? "color:var(--red)" : ""}">${esc(res)}</td></tr>`; }).join("")}
+  </tbody></table></div>
+  <div class="helpbox" style="margin-top:10px">Names you can use: <code>RN</code> room nights (dorm or both, as set for the item) · <code>ml</code> ml per night · <code>per</code> pieces per night · <code>stay</code> average stay · <code>pct</code> usage % (80% = 0.8) · <code>guests</code> guests per room. Use <code>*</code> for ×, <code>/</code> for ÷ and brackets. Your sheet's formulas: dispenser <code>RN * ml / 1000</code> (ml 40 = 5 × 4 × 2), per guest <code>RN * guests / stay * pct</code>.</div>
+  <div class="actions" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" data-ama="resetRules">Reset to sheet formulas</button><button class="btn primary" data-ama="saveRules" ${AMS.rdirty ? "" : "disabled"}>Save rules</button></div></div>`;
+  // items
+  const codes = amCodes(); if (!AMS.code) AMS.code = codes[0];
+  if (!AMS.edit) { const m = masterOf(AMS.code); AMS.orig = JSON.parse(JSON.stringify(m ? m.items : [])); AMS.edit = JSON.parse(JSON.stringify(AMS.orig)); AMS.dirty = false; }
+  const meta = metaOf(AMS.code), E = AMS.edit;
+  const num = (i, k, v, w, dis) => `<input class="n" style="width:${w}px" type="number" step="any" data-ami="${i}" data-k="${k}" value="${esc(v ?? "")}" ${dis ? "disabled" : ""}>`;
+  h += `<div class="card" id="amItems"><h3>Amenity items by property</h3><p>Add, change or delete items. Choose where the change applies: only this property, all properties of the same type, or every property. Changes are used for new orders; open drafts can pick them up with <b>↻ Refresh items</b>.</p>
+  <div class="filters" style="box-shadow:none;border:1px solid var(--line)"><div class="fld"><label>Property</label><select id="amCode">${codes.map(c => `<option value="${esc(c)}" ${c === AMS.code ? "selected" : ""}>${esc(plName(c))}</option>`).join("")}</select></div>
+  <div class="fld"><label>Type</label><select id="amCat">${["Luxuria", "Select", "Hostel"].map(c => `<option ${meta.cat === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+  <div class="vsep"></div><div class="fld"><label>Apply changes to</label><select id="amScope"><option value="one" ${AMS.scope === "one" ? "selected" : ""}>Only ${esc(plName(AMS.code))}</option><option value="cat" ${AMS.scope === "cat" ? "selected" : ""}>All ${esc(meta.cat)} properties</option><option value="all" ${AMS.scope === "all" ? "selected" : ""}>All properties</option></select></div>
+  <div class="spacer"></div>${!E.length ? `<div class="fld"><label>Copy items from</label><select id="amCopy"><option value="">—</option>${allCodes().filter(c => c !== AMS.code && (masterOf(c).items || []).length).map(c => `<option value="${esc(c)}">${esc(plName(c))}</option>`).join("")}</select></div>` : ""}</div>
+  <div class="panel" style="box-shadow:none"><table class="it"><thead><tr><th>Item</th><th>Brand / spec</th><th>Type</th><th class="r">ml / night</th><th class="r">Pcs / night</th><th class="r">Avg stay</th><th class="r">Usage %</th><th>Room nights</th><th>Unit</th><th class="r">MOQ</th><th></th></tr></thead><tbody>
+  ${E.map((it, i) => { const t = it.rule.t;
+    return `<tr><td><input data-ami="${i}" data-k="item" value="${esc(it.item)}" style="min-width:120px" class="${it.item ? "" : "miss"}"></td><td><input data-ami="${i}" data-k="brand" value="${esc(it.brand)}" style="min-width:170px"></td>
+    <td><select data-ami="${i}" data-k="t">${TYPES.map(([v, l]) => `<option value="${v}" ${t === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
+    <td>${num(i, "ml", it.rule.ml, 60, t !== "disp")}</td><td>${num(i, "per", it.rule.per, 56, t !== "bottle")}</td><td>${num(i, "stay", it.rule.stay, 56, !["guest", "room"].includes(t))}</td><td>${num(i, "pctP", it.rule.pct == null ? "" : Math.round(it.rule.pct * 100), 56, !["guest", "room"].includes(t))}</td>
+    <td><select data-ami="${i}" data-k="src">${[["main", "Room"], ["dorm", "Dorm"], ["both", "Room + dorm"]].map(([v, l]) => `<option value="${v}" ${(it.src || "main") === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
+    <td><input data-ami="${i}" data-k="unit" value="${esc(it.unit)}" style="width:86px"></td><td>${num(i, "moq", it.moq, 60)}</td><td><button class="del" data-amdel="${i}" title="Delete item">×</button></td></tr>`; }).join("") || `<tr><td colspan="11" class="empty">No items for this property yet.</td></tr>`}
+  </tbody></table></div>
+  <div class="actions" style="margin-top:12px"><button class="btn ghost sm" data-ama="addItem">+ Add item</button><span class="spacer"></span>${AMS.dirty ? `<span class="hint">Unsaved changes</span><button class="btn ghost" data-ama="discardItems">Discard</button>` : ""}<button class="btn primary" data-ama="saveItems" ${AMS.dirty ? "" : "disabled"}>Save items</button></div></div>`;
+  return h;
+}
+function amTargets() { const cat = metaOf(AMS.code).cat; if (AMS.scope === "all") return [...new Set([...allCodes(), AMS.code])]; if (AMS.scope === "cat") return [...new Set([...allCodes().filter(c => metaOf(c).cat === cat), AMS.code])]; return [AMS.code]; }
+async function amSaveItems() {
+  const E = AMS.edit.map(it => ({ ...it, item: (it.item || "").trim(), brand: (it.brand || "").trim() }));
+  if (E.some(it => !it.item)) { toast("Every item needs a name", true); return; }
+  const names = E.map(i => i.item.toLowerCase()); if (new Set(names).size !== names.length) { toast("Two items have the same name", true); return; }
+  const O = AMS.orig, oN = new Set(O.map(i => i.item.toLowerCase())), eN = new Set(names);
+  const deleted = O.filter(i => !eN.has(i.item.toLowerCase())).map(i => i.item.toLowerCase());
+  const added = E.filter(i => !oN.has(i.item.toLowerCase()));
+  const edited = E.filter(i => { const o = O.find(x => x.item.toLowerCase() === i.item.toLowerCase()); return o && JSON.stringify([o.rule, o.src, o.unit, o.moq, o.brand]) !== JSON.stringify([i.rule, i.src, i.unit, i.moq, i.brand]); });
+  const targets = amTargets(), meta = metaOf(AMS.code);
+  const msg = `Save for ${targets.length === 1 ? plName(AMS.code) : targets.length + " properties"}?\n` + [added.length ? `Add: ${added.map(i => i.item).join(", ")}` : "", deleted.length ? `Delete: ${O.filter(i => deleted.includes(i.item.toLowerCase())).map(i => i.item).join(", ")}` : "", edited.length ? `Change: ${edited.map(i => i.item).join(", ")}` : ""].filter(Boolean).join("\n");
+  if (!confirm(msg)) return;
+  const doc = { kind: "master" };
+  targets.forEach(t => {
+    let items;
+    if (t === AMS.code) items = E;
+    else { items = JSON.parse(JSON.stringify(masterOf(t) ? masterOf(t).items : []));
+      items = items.filter(i => !deleted.includes(i.item.toLowerCase()));
+      edited.forEach(e => { const x = items.find(i => i.item.toLowerCase() === e.item.toLowerCase()); if (x) { x.rule = { ...e.rule }; x.src = e.src; x.unit = e.unit; x.moq = e.moq; } });
+      added.forEach(a => { if (!items.some(i => i.item.toLowerCase() === a.item.toLowerCase())) items.push(JSON.parse(JSON.stringify(a))); }); }
+    doc[t] = { items, name: plName(t), cat: t === AMS.code ? meta.cat : metaOf(t).cat, by: me(), at: Date.now() };
+  });
+  try { await DATA.merge(C_ORD, "amen_master", doc); AMS.edit = null; toast(`Saved for ${targets.length} propert${targets.length > 1 ? "ies" : "y"}`); }
+  catch (e) { toast("Save failed: " + (e.code || e.message), true); }
+}
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.amr) { AMS.rd[t.dataset.amr] = +t.value; AMS.rdirty = true; amRefreshChecks(); }
+  else if (t.dataset.amf) { AMS.rd.f[t.dataset.amf] = t.value; AMS.rdirty = true; amRefreshChecks(); }
+  else if (t.dataset.ami !== undefined && t.tagName === "INPUT") { const it = AMS.edit[+t.dataset.ami], k = t.dataset.k;
+    if (k === "item" || k === "brand" || k === "unit") it[k] = t.value; else if (k === "moq") it.moq = t.value === "" ? null : +t.value;
+    else if (k === "pctP") it.rule.pct = t.value === "" ? null : +t.value / 100; else it.rule[k] = t.value === "" ? null : +t.value;
+    AMS.dirty = true; const sb = document.querySelector('[data-ama="saveItems"]'); if (sb) sb.disabled = false; }
+});
+function amRefreshChecks() { const sb = document.querySelector('[data-ama="saveRules"]'); if (sb) sb.disabled = false;
+  const ex = { disp: { ml: 40 }, bottle: { per: 1 }, guest: { stay: 1, pct: 0.8 }, room: { stay: 1, pct: 0.8 } }, R = AMS.rd;
+  ["disp", "bottle", "guest", "room"].forEach(t => { const el = $("amx_" + t), inp = document.querySelector(`[data-amf="${t}"]`); if (!el) return;
+    try { compileF(R.f[t]); const v = evalReq(R, { t, ...ex[t] }, 1000); el.style.color = ""; inp.classList.remove("miss");
+      el.textContent = t === "disp" ? `${qf(r2(v))} L (ml 40) → +${R.buffer}% ÷ ${R.canL} = ${qf(r2(v * (1 + R.buffer / 100) / (R.canL || 5)))} cans` : `${qf(r2(v))} (${t === "bottle" ? "per 1" : "stay 1, usage 80%"}) → +${R.buffer}% = ${qf(Math.ceil(v * (1 + R.buffer / 100)))}`; }
+    catch (err) { el.textContent = err.message; el.style.color = "var(--red)"; inp.classList.add("miss"); } }); }
+document.addEventListener("change", e => {
+  const t = e.target;
+  const leave = () => !AMS.dirty || confirm("Discard unsaved item changes?");
+  if (t.id === "amCode") { if (!leave()) { t.value = AMS.code; return; } AMS.code = t.value; AMS.edit = null; render(); }
+  else if (t.id === "amScope") { AMS.scope = t.value; render(); }
+  else if (t.id === "amCat") { DATA.merge(C_ORD, "amen_master", { kind: "master", [AMS.code]: { cat: t.value, name: plName(AMS.code), items: AMS.orig } }).then(() => toast("Type saved")); }
+  else if (t.id === "amCopy" && t.value) { AMS.edit = JSON.parse(JSON.stringify(masterOf(t.value).items)); AMS.dirty = true; render(); }
+  else if (t.dataset.ami !== undefined && t.tagName === "SELECT") { const it = AMS.edit[+t.dataset.ami];
+    if (t.dataset.k === "t") { it.rule = { t: t.value, ...(t.value === "disp" ? { ml: it.rule.ml ?? 40 } : t.value === "bottle" ? { per: it.rule.per ?? 1 } : ["guest", "room"].includes(t.value) ? { stay: it.rule.stay ?? 1, pct: it.rule.pct ?? 0.8 } : {}) };
+      if (t.value === "disp" && !/can/i.test(it.unit || "")) it.unit = `Can (${RULES.canL || 5} L)`; }
+    else it.src = t.value;
+    AMS.dirty = true; render(); }
+});
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-ama],[data-amdel]"); if (!t) return;
+  if (t.dataset.amdel !== undefined) { const i = +t.dataset.amdel; if (!confirm(`Delete "${AMS.edit[i].item || "this item"}"? (It's removed when you click Save items.)`)) return; AMS.edit.splice(i, 1); AMS.dirty = true; render(); return; }
+  const a = t.dataset.ama;
+  if (a === "addItem") { AMS.edit.push({ item: "", brand: "", note: "", rule: { t: "room", stay: 1, pct: 0.8 }, src: "main", unit: "Pcs", moq: null }); AMS.dirty = true; render(); }
+  else if (a === "discardItems") { AMS.edit = null; render(); }
+  else if (a === "saveItems") amSaveItems();
+  else if (a === "resetRules") { AMS.rd = JSON.parse(JSON.stringify(DEFAULT_RULES)); AMS.rdirty = true; render(); }
+  else if (a === "saveRules") { const R = AMS.rd;
+    try { ["disp", "bottle", "guest", "room"].forEach(k => compileF(R.f[k])); } catch (err) { toast("Fix the formula first: " + err.message, true); return; }
+    if (!(R.canL > 0) || !(R.step > 0) || !(R.guests > 0)) { toast("Litres per can, rounding and guests must be more than 0", true); return; }
+    if (!confirm("Save these rules for everyone? Draft orders will recalculate with them; finalised orders keep their old rules.")) return;
+    await DATA.merge(C_ORD, "amen_master", { kind: "master", rules: { ...R, by: me(), at: Date.now() } }); AMS.rdirty = false; toast("Rules saved"); }
+});
 
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
@@ -1710,7 +1884,8 @@ let subs=[], popped=false;
     if(!S.ok){ render(); ready(); return; }
     const err=e=>{ console.error(e); const b=$("errbanner"); if(b){ b.className="banner err"; b.innerHTML="Couldn't load data ("+esc(e.code||e.message)+"). If this says <b>permission-denied</b>, the Firestore rules for Kimirica (kim_…) haven't been added yet."; } ready(); };
     subs.push(DATA.watch(C_CFG,"settings",c=>{ cfgSaved=!!c; CFG=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),c||{}); scheduleRender(); ready(); },err));
-    subs.push(DATA.watchAll(C_ORD,l=>{ ORDERS=l.filter(o=>!o.kind); PLANS=l.filter(o=>o.kind==="plan"); const mo=l.find(o=>o.kind==="master"); MASTER_OV={}; if(mo) Object.entries(mo).forEach(([k,v])=>{ if(v&&v.items) MASTER_OV[k]=v; }); scheduleRender(); },err));
+    subs.push(DATA.watchAll(C_ORD,l=>{ ORDERS=l.filter(o=>!o.kind); PLANS=l.filter(o=>o.kind==="plan"); const mo=l.find(o=>o.kind==="master"); MASTER_OV={}; if(mo) Object.entries(mo).forEach(([k,v])=>{ if(v&&typeof v==="object"&&k!=="rules"&&(Array.isArray(v.items)||v.cat)) MASTER_OV[k]=v; });
+      RULES=Object.assign(JSON.parse(JSON.stringify(DEFAULT_RULES)),mo&&mo.rules?mo.rules:{}); RULES.f=Object.assign({},DEFAULT_RULES.f,(mo&&mo.rules&&mo.rules.f)||{}); scheduleRender(); },err));
     subs.push(DATA.watchAll(C_PO,l=>{ POS=l; scheduleRender(); },err));
     subs.push(DATA.watchAll(C_NOTE,l=>{ NOTES=l; scheduleRender();
     },err));
