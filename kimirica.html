@@ -1413,7 +1413,8 @@ const metaOf = code => { const m = AMEN.masters[code], ov = MASTER_OV[code] || {
 const masterOf = code => { const m = AMEN.masters[code], ov = MASTER_OV[code]; if (!m && !ov) return null; return { ...metaOf(code), items: (ov && ov.items) || (m ? m.items : []) }; };
 // once Settings are saved, only properties still listed in Settings → Properties are shown
 const isActiveProp = c => !cfgSaved || CFG.properties.some(p => p.code === c);
-const planCodes = () => allCodes().filter(c => isActiveProp(c) && (masterOf(c).items || []).length).sort((a, b) => plName(a).localeCompare(plName(b)));
+const planCodes = () => [...new Set([...allCodes().filter(c => (masterOf(c).items || []).length), ...(cfgSaved ? CFG.properties.map(p => p.code) : [])])].filter(c => c && isActiveProp(c)).sort((a, b) => plName(a).localeCompare(plName(b)));
+const hasItems = c => !!(masterOf(c) && (masterOf(c).items || []).length);
 const plName = code => { const p = CFG.properties.find(x => x.code === code); return p ? p.name : metaOf(code).name; };
 const periodLabel = ym => { if (!ym) return ""; const [y, m] = ym.split("-").map(Number); const a = new Date(y, m - 1, 1), b = new Date(y, m + 1, 1);
   return `${MON[a.getMonth()]}${a.getFullYear() !== b.getFullYear() ? " " + a.getFullYear() : ""}–${MON[b.getMonth()]} ${b.getFullYear()}`; };
@@ -1462,7 +1463,7 @@ function calcPlan(P) {
 function plannerView() {
   if (!PL.period) PL.period = nextPeriod();
   const codes = planCodes().filter(c => PL.cat === "__all" || metaOf(c).cat === PL.cat);
-  if (PL.code && (!masterOf(PL.code) || !isActiveProp(PL.code))) { PL.code = ""; PLAN = null; }
+  if (PL.code && !planCodes().includes(PL.code)) { PL.code = ""; PLAN = null; }
   let h = `<div class="filters">
     <div class="fld"><label>Order for 3 months from</label><input type="month" id="plPeriod" value="${esc(PL.period)}" style="border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-weight:700"></div>
     <span class="pill">${esc(periodLabel(PL.period))}</span><div class="vsep"></div>
@@ -1471,7 +1472,7 @@ function plannerView() {
     <div class="spacer"></div>
     <button class="btn ghost sm" data-pla="xlsAll">⬇ Download all (combined)</button><button class="btn ghost sm" data-pla="mailAll">✉ Mail · all finalised</button>
   </div>`;
-  h += PL.code ? planEditor() : `<div class="banner info">Choose a property to work out its 3-month order. Enter the room nights for each month and the closing stock, then check, edit and finalise.</div>`;
+  h += PL.code ? (hasItems(PL.code) ? planEditor() : setupItemsBox(PL.code)) : `<div class="banner info">Choose a property to work out its 3-month order. Enter the room nights for each month and the closing stock, then check, edit and finalise.</div>`;
   h += planOverview();
   return h;
 }
@@ -1547,8 +1548,8 @@ function historyBox(code) {
 }
 function planOverview() {
   const codes = planCodes().filter(c => PL.cat === "__all" || metaOf(c).cat === PL.cat);
-  const st = c => { const p = planOf(PL.period, c); return p ? p.status : "none"; };
-  const lab = { none: ["Not started", "gry"], draft: ["Draft", "amb"], final: ["Finalised", "amb"], shared: ["Shared with Finance", "grn"] };
+  const st = c => { if (!hasItems(c)) return "noitems"; const p = planOf(PL.period, c); return p ? p.status : "none"; };
+  const lab = { noitems: ["Set up items", "amb"], none: ["Not started", "gry"], draft: ["Draft", "amb"], final: ["Finalised", "amb"], shared: ["Shared with Finance", "grn"] };
   return `<div class="sec-head"><h2>${esc(periodLabel(PL.period))} · all properties</h2><span class="pill">${codes.filter(c => st(c) !== "none").length}/${codes.length} started</span><span class="hint">Click a property to open it.</span></div>
   <div class="panel"><table><thead><tr><th>Property</th><th>Type</th><th class="r">Room nights</th><th class="r">Items to order</th><th>Status</th><th>Updated</th></tr></thead><tbody>
   ${codes.map(c => { const p = planOf(PL.period, c), C = p ? calcPlan(p) : null, s = lab[st(c)];
@@ -1813,6 +1814,22 @@ document.addEventListener("click", async e => {
 });
 
 
+
+function setupItemsBox(code) {
+  const others = allCodes().filter(c => c !== code && hasItems(c) && isActiveProp(c)).sort((a, b) => plName(a).localeCompare(plName(b)));
+  return `<div class="card" style="margin-top:6px"><h3>${esc(plName(code))} has no amenity items yet</h3><p>Choose its type and copy the item list from a similar property. You can change items, brands and usage % afterwards in <b>Settings → Amenity items by property</b>.</p>
+  <div class="fgrid c3" style="align-items:end"><div class="f"><label>Type</label><select id="suCat">${["Luxuria", "Select", "Hostel"].map(c => `<option ${metaOf(code).cat === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+  <div class="f"><label>Copy items from</label><select id="suFrom"><option value="">Choose property…</option>${others.map(c => `<option value="${esc(c)}">${esc(plName(c))} (${esc(metaOf(c).cat)})</option>`).join("")}</select></div>
+  <div class="f"><button class="btn primary" data-pla="setupItems">Set up items</button></div></div></div>`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest('[data-pla="setupItems"]'); if (!b) return;
+  const from = $("suFrom").value, cat = $("suCat").value; if (!from) { toast("Choose a property to copy items from", true); return; }
+  const items = JSON.parse(JSON.stringify(masterOf(from).items));
+  try { await DATA.merge(C_ORD, "amen_master", { kind: "master", [PL.code]: { items, cat, name: plName(PL.code), by: me(), at: Date.now() } });
+    MASTER_OV[PL.code] = { items, cat, name: plName(PL.code) }; PLAN = null; render(); toast(`Items copied from ${plName(from)}`); }
+  catch (err) { toast("Save failed: " + (err.code || err.message), true); }
+});
 /* ---------- Settings → Delete records (admin) ---------- */
 function trailOf(kind,id){
   // everything belonging to an order (kind "order") or a single PO (kind "po")
