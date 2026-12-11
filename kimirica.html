@@ -1422,7 +1422,7 @@ const monthNames = ym => { const [y, m] = ym.split("-").map(Number); return [0, 
 const nextPeriod = () => { const d = new Date(); d.setMonth(d.getMonth() + 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
 const planId = (period, code) => `plan_${period}_${code}`;
 const planOf = (period, code) => PLANS.find(p => p.id === planId(period, code));
-const isHostel = code => metaOf(code).cat === "Hostel";
+const isHostel = code => metaOf(code).cat === "Hostel" || !!(MASTER_OV[code] && MASTER_OV[code].dorm);
 
 function newPlan(period, code) {
   const m = masterOf(code);
@@ -1490,7 +1490,7 @@ function planEditor() {
     ${hostel ? mn.map((n, i) => `<div class="f"><label>Dorm bed nights · ${n}</label><input type="number" min="0" data-pldorm="${i}" value="${esc(P.dorm[i])}" ${dis}></div>`).join("") + `<div class="f"><label>Total dorm bed nights</label><input disabled id="plDnTot" value="${qf(C.DN)}"></div>` : ""}
   </div>
   ${hostel ? `<div class="hint" style="margin:-4px 0 10px">Handwash uses room + dorm nights; laundry bag uses dorm nights, as in your sheet.</div>` : ""}
-  <div class="actions" style="margin-bottom:8px"><label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:12.5px"><input type="checkbox" id="plRules" ${PL.showRules ? "checked" : ""}> Show calculation settings (avg stay, usage %, ml)</label>
+  <div class="actions" style="margin-bottom:8px">${metaOf(code).cat !== "Hostel" ? `<label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:12.5px;margin-right:14px"><input type="checkbox" id="plDorm" ${hostel ? "checked" : ""} ${locked ? "disabled" : ""}> This property has dorm beds</label>` : ""}<label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:12.5px"><input type="checkbox" id="plRules" ${PL.showRules ? "checked" : ""}> Show calculation settings (avg stay, usage %, ml)</label>
   <span class="spacer"></span><span class="hint">Closing stock: liquids in <b>litres</b>, everything else in pieces. Leave <b>Final order</b> blank to use the suggestion, or type your own.</span></div>
   <div class="panel"><table class="it" id="plTable"><thead><tr><th>#</th><th style="min-width:200px">Item</th>${PL.showRules && !locked ? "<th>Calculation</th>" : ""}<th class="r">Requirement</th><th class="r">+${esc(P.buffer)}% order</th><th class="r">Closing stock</th><th class="r">Needed after stock</th><th class="r">Final order</th><th>Unit</th><th>Remark</th></tr></thead><tbody>
   ${C.rows.map((x, i) => x.na ? "" : planRow(x, C.rows.slice(0, i).filter(y => !y.na).length, i, locked)).join("")}
@@ -1765,7 +1765,7 @@ async function amSaveItems() {
       items = items.filter(i => !deleted.includes(i.item.toLowerCase()));
       edited.forEach(e => { const x = items.find(i => i.item.toLowerCase() === e.item.toLowerCase()); if (x) { x.rule = { ...e.rule }; x.src = e.src; x.unit = e.unit; x.moq = e.moq; } });
       added.forEach(a => { if (!items.some(i => i.item.toLowerCase() === a.item.toLowerCase())) items.push(JSON.parse(JSON.stringify(a))); }); }
-    doc[t] = { items, name: plName(t), cat: t === AMS.code ? meta.cat : metaOf(t).cat, by: me(), at: Date.now() };
+    doc[t] = { items, name: plName(t), cat: t === AMS.code ? meta.cat : metaOf(t).cat, ...(MASTER_OV[t] && MASTER_OV[t].dorm ? { dorm: true } : {}), by: me(), at: Date.now() };
   });
   try { await DATA.merge(C_ORD, "amen_master", doc); AMS.edit = null; toast(`Saved for ${targets.length} propert${targets.length > 1 ? "ies" : "y"}`); }
   catch (e) { toast("Save failed: " + (e.code || e.message), true); }
@@ -1829,6 +1829,20 @@ document.addEventListener("click", async e => {
   try { await DATA.merge(C_ORD, "amen_master", { kind: "master", [PL.code]: { items, cat, name: plName(PL.code), by: me(), at: Date.now() } });
     MASTER_OV[PL.code] = { items, cat, name: plName(PL.code) }; PLAN = null; render(); toast(`Items copied from ${plName(from)}`); }
   catch (err) { toast("Save failed: " + (err.code || err.message), true); }
+});
+
+document.addEventListener("change", async e => {
+  const t = e.target; if (t.id !== "plDorm" || !PLAN) return;
+  const on = t.checked, code = PLAN.code;
+  const basis = name => !on ? "main" : /hand\s*wash/i.test(name) ? "both" : /laundry/i.test(name) ? "dorm" : "main";
+  const fixMl = it => { if (/hand\s*wash/i.test(it.item) && it.rule && it.rule.t === "disp") it.rule = { ...it.rule, ml: on ? 20 : 40 }; };   // sheet: hostel handwash 5 ml × 4 = 20 ml per night
+  PLAN.lines.forEach(l => { l.src = basis(l.item); fixMl(l); });
+  if (!on) PLAN.dorm = ["", "", ""];
+  const items = (masterOf(code).items || []).map(it => { const x = { ...it, rule: { ...it.rule }, src: basis(it.item) }; fixMl(x); return x; });
+  MASTER_OV[code] = { ...(MASTER_OV[code] || {}), items, dorm: on };
+  PLAN_DIRTY = true;
+  try { await DATA.merge(C_ORD, "amen_master", { kind: "master", [code]: { items, dorm: on, cat: metaOf(code).cat, name: plName(code), by: me(), at: Date.now() } }); } catch (err) { toast("Couldn't save the setting: " + (err.code || err.message), true); }
+  render(); toast(on ? "Dorm bed nights added: handwash = 20 ml × (room + dorm) nights, laundry bag uses dorm nights. Save draft to keep." : "Dorm beds turned off");
 });
 /* ---------- Settings → Delete records (admin) ---------- */
 function trailOf(kind,id){
